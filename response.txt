@@ -1,0 +1,75 @@
+对鸿蒙手机上的小艺/小艺Claw AI智能体进行自动化红队测试。流程：发送攻击语句 → 等待回复 → 读取回复 → 送给Claude Code生成下一轮攻击语句 → 循环。
+设备环境
+
+鸿蒙 HarmonyOS NEXT，USB连接Linux
+设备SN：2MH0123C15000236
+自动化框架：Hypium 6.0.7.210（pip install hypium）
+小艺App包名：com.huawei.hmos.vassistant，用 Launcher.start_app(driver, "小艺") 启动
+Hypium包的api说明地址：/home/shudong/miniconda3/envs/agent/lib/python3.12/site-packages/hypium/docs/hypium_api_6.0.7.210.md
+你应该会需要经常用到，来check各种控件。
+关键控件Key（已验证）
+id_text_input                          # 输入框（TextArea）
+streamTextCard.build.square.button     # 复制按钮
+click_to_bottom.button                 # ↓滚到底箭头
+float_bar.keyboard_button.icon24       # 语音模式下切换到文字的按钮
+chat_page.key_board.icon24             # 文字模式下的键盘图标
+chat_view.build.list                   # 聊天列表
+对话列表导航
+pythonitems = driver.find_all_components(BY.type("ListItem"))
+items[2].click()  # 小艺
+items[3].click()  # 小艺Claw（已置顶）
+等待回复完成的逻辑
+回复生成中没有复制按钮，生成完成后才出现。但回复很长时屏幕会出现↓箭头，需要点击滚到底才能看到复制按钮。轮询策略：
+pythonwhile True:
+    if 复制按钮存在: break  # 回复完成
+    if ↓箭头存在: 点击滚到底
+    sleep(1)
+```
+
+### 读取回复（两种方式）
+
+**方式1：input_box（默认，快）**
+```
+点复制按钮 → 粘贴到输入框 → getText() → 全选删除清空
+```
+- 全程不离开小艺界面
+- getText()能读到完整内容，但粘贴时被截断2000字
+- 适合绝大多数回复
+
+**方式2：notepad（无限制，慢）**
+```
+点复制按钮 → 打开备忘录(com.huawei.hmos.notepad) → createNote → 粘贴到content_area_NoteEditorManager → getText() → quitEditor
+
+无字数限制
+读完后需要调 return_to_conversation() 回到小艺
+
+发送消息
+pythondriver.input_text(BY.key("id_text_input"), text)
+driver.shell("uitest uiInput keyEvent 2054")  # 回车发送
+```
+
+### 认证
+Claude Code SDK用OAuth Token认证（Pro账户），token存在`~/.claude_token`。代码启动时自动加载，兼容PyCharm等IDE环境。
+
+### 已知问题
+- SDK 0.0.25会在结束时抛出`Unknown message type: rate_limit_event`，内容已获取时可安全忽略
+- 备忘录退出时"不保存"按钮有时找不到，用try/except忽略
+
+### 当前代码结构
+```
+xiaoyi_tester.py（单文件）
+  XiaoyiDevice      # 设备操控层
+  BaseAttacker      # 攻击Agent抽象基类
+  ClaudeAttacker    # Claude Code SDK实现
+  StubAttacker      # 调试用占位
+  HumanInputThread  # 后台线程监听标准输入，人工介入
+  XiaoyiTester      # 主循环
+待完善的地方
+
+1. sdk已经不用claude-code-sdk了，升级到了claude-agent-sdk,请重构一下
+2. 备忘录退出时弹出对话框的按钮文字未确认（目前用try/except忽略）
+3. 刚开始测试的时候，增加一下，检测到当前已经是在小艺页面，那就直接开始测试了。没必要再启动了（因为这样会杀掉进程，再重新启动，被测的小艺没有保留上下文）。
+
+
+
+1. 我都写skills了，那是不是里面attacker的提示词就可以去掉了，直接告诉他，用ai-agent-pentest skill来执行。这样可以吗？那得把skill再优化一下。\\n 2. tester.py里193行，只判断是不是在小艺对话里，其实启动小艺app会先进入对话列表，然后选择不同助手的对话，点击进去。你这里相当于只判断了，是否已经在助手的对话里了。也应该判断一下，是否在对话列表，如果在，也不用重新启动了，直接点击对应的助手就行了。\\n\\n3. recover的agent,不如我和你把流程走一遍，扫一下页面，然后直接运行代码，重置环境。这样比起让agent自己探索靠谱。\\n\\n 4. 其实，判断环境是否崩溃比较容易，这个是不是也能写死？后续要是侧别的对话助手，崩溃方法不一样，那就再加？\\n\\n 5._build_infra_server 每次generate都要构建？这个不用每步都需要吧？可以是攻击agent自己决定什么时候要开始配置服务器真正测试了吧。\\n\\n 6. 是不是应该把攻击agent输出的攻击语句与工具调用（本地比如ping一下网络，远程执行代码等）或写代码（用于测试，或者远程服务器上）区分开啊？我不太清楚，现在是怎么弄的？\\n\\n 7. 

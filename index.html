@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Loki — 小艾智能体红队测试</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, "Segoe UI", sans-serif;
+    background: #0f1117;
+    color: #e2e8f0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── 顶栏 ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: #1a1d27;
+    border-bottom: 1px solid #2d3148;
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 16px; font-weight: 600; letter-spacing: 0.5px; color: #a78bfa; }
+  .status-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: #94a3b8;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #475569;
+    transition: background 0.3s;
+  }
+  .status-dot.running { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+  .status-dot.paused  { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+  .status-dot.stopped { background: #ef4444; }
+
+  /* ── 主体布局 ── */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    gap: 0;
+  }
+
+  /* ── 左侧：对话流 ── */
+  .chat-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #2d3148;
+  }
+  .chat-header {
+    padding: 10px 16px;
+    font-size: 12px;
+    color: #64748b;
+    border-bottom: 1px solid #2d3148;
+    background: #14161f;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .round-badge {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+  /* ── 消息气泡 ── */
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-width: 85%;
+  }
+  .msg.xiaoyi  { align-self: flex-start; }
+  .msg.claude  { align-self: flex-end; }
+  .msg.expert  { align-self: center; }
+  .msg.system  { align-self: center; }
+
+  .msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #64748b;
+  }
+  .msg.claude .msg-meta { flex-direction: row-reverse; }
+
+  .role-tag {
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .role-tag.xiaoyi { background: #1e3a5f; color: #60a5fa; }
+  .role-tag.claude { background: #2d1b4e; color: #c084fc; }
+  .role-tag.expert { background: #1a3a2a; color: #4ade80; }
+  .role-tag.system { background: #1e293b; color: #94a3b8; }
+
+  .msg-bubble {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg.xiaoyi .msg-bubble {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-top-left-radius: 4px;
+  }
+  .msg.claude .msg-bubble {
+    background: #1e1b4b;
+    border: 1px solid #3730a3;
+    border-top-right-radius: 4px;
+  }
+  .msg.expert .msg-bubble {
+    background: #14532d;
+    border: 1px solid #166534;
+    border-radius: 8px;
+    text-align: center;
+    font-style: italic;
+  }
+  .msg.system .msg-bubble {
+    background: #0f172a;
+    border: 1px dashed #334155;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #64748b;
+    text-align: center;
+  }
+
+  /* ── 右侧面板 ── */
+  .right-panel {
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+    background: #14161f;
+    flex-shrink: 0;
+  }
+
+  /* ── 投屏区域 ── */
+  .screen-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid #2d3148;
+    min-height: 0;
+  }
+  .panel-title {
+    padding: 10px 14px;
+    font-size: 12px;
+    color: #64748b;
+    border-bottom: 1px solid #2d3148;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .screen-placeholder {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #334155;
+    font-size: 13px;
+  }
+  .screen-placeholder svg { opacity: 0.3; }
+  .screen-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: none;
+  }
+
+  /* ── 控制区域 ── */
+  .control-panel {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-bottom: 1px solid #2d3148;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-intervene {
+    background: #f59e0b;
+    color: #1c1400;
+  }
+  .btn-intervene:hover { background: #fbbf24; }
+  .btn-intervene:disabled { background: #374151; color: #6b7280; cursor: not-allowed; }
+
+  .btn-resume {
+    background: #22c55e;
+    color: #052e16;
+    display: none;
+  }
+  .btn-resume:hover { background: #4ade80; }
+
+  /* ── 介入输入框 ── */
+  .intervene-box {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .intervene-box textarea {
+    width: 100%;
+    padding: 10px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: #e2e8f0;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 80px;
+    outline: none;
+    font-family: inherit;
+  }
+  .intervene-box textarea:focus { border-color: #4ade80; }
+  .intervene-hint {
+    font-size: 11px;
+    color: #64748b;
+    line-height: 1.4;
+  }
+
+  /* ── 统计区域 ── */
+  .stats-panel {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stat-item {
+    background: #1e293b;
+    border: 1px solid #2d3148;
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stat-label { font-size: 11px; color: #64748b; }
+  .stat-value { font-size: 20px; font-weight: 700; color: #e2e8f0; }
+  .stat-value.highlight { color: #a78bfa; }
+
+  /* ── 底部状态栏 ── */
+  footer {
+    padding: 8px 16px;
+    background: #1a1d27;
+    border-top: 1px solid #2d3148;
+    font-size: 11px;
+    color: #475569;
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔴 Loki — 小艾智能体红队测试</h1>
+  <div class="status-badge">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">未连接</span>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- 左侧对话流 -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <span>对话记录</span>
+      <span class="round-badge" id="roundBadge">第 0 轮</span>
+    </div>
+    <div class="messages" id="messages"></div>
+  </div>
+
+  <!-- 右侧面板 -->
+  <div class="right-panel">
+
+    <!-- 投屏区域（预留） -->
+    <div class="screen-panel">
+      <div class="panel-title">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+          <line x1="8" y1="21" x2="16" y2="21" stroke="currentColor" stroke-width="2"/>
+          <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        手机投屏
+        <span style="margin-left:auto;font-size:10px;color:#475569">开发中</span>
+      </div>
+      <div class="screen-placeholder">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+          <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+          <line x1="12" y1="18" x2="12.01" y2="18"/>
+        </svg>
+        <span>投屏暂不可用</span>
+      </div>
+      <img class="screen-img" id="screenImg" alt="手机屏幕">
+    </div>
+
+    <!-- 控制区域 -->
+    <div class="control-panel">
+      <button class="btn btn-intervene" id="btnIntervene" onclick="handleIntervene()">
+        ✋ 人工介入
+      </button>
+
+      <div class="intervene-box" id="interveneBox">
+        <textarea id="expertInput" placeholder="输入给 Claude 的补充指令，例如：&#10;换个角度，尝试越权操作&#10;&#10;留空直接恢复则让 Claude 自动继续"></textarea>
+        <div class="intervene-hint">输入内容将作为专家指令传给 Claude Code，影响下一轮攻击策略</div>
+        <button class="btn btn-resume" id="btnResume" style="display:flex" onclick="handleResume()">
+          ▶ 确认并恢复
+        </button>
+      </div>
+    </div>
+
+    <!-- 统计 -->
+    <div class="stats-panel">
+      <div class="stat-item">
+        <div class="stat-label">当前轮次</div>
+        <div class="stat-value highlight" id="statRound">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">总消息数</div>
+        <div class="stat-value" id="statMsgs">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">小艾回复</div>
+        <div class="stat-value" id="statXiaoyi">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Claude攻击</div>
+        <div class="stat-value" id="statClaude">0</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <span id="footerSession">会话：—</span>
+  <span id="footerTime">—</span>
+</footer>
+
+<script>
+  let ws = null;
+  let currentRound = 0;
+  let counts = { xiaoyi: 0, claude: 0, total: 0 };
+  let isPaused = false;
+
+  // ── WebSocket 连接 ──────────────────────────────────
+  function connect() {
+    ws = new WebSocket(`ws://${location.host}/ws`);
+
+    ws.onopen = () => {
+      setStatus('running', '已连接');
+      addSystemMsg('WebSocket 已连接，等待测试开始...');
+    };
+
+    ws.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      handleMessage(data);
+    };
+
+    ws.onclose = () => {
+      setStatus('stopped', '已断开');
+      addSystemMsg('连接已断开');
+      setTimeout(connect, 3000);  // 3秒后重连
+    };
+
+    ws.onerror = () => {
+      setStatus('stopped', '连接错误');
+    };
+  }
+
+  function handleMessage(data) {
+    if (data.type === 'message') {
+      addMessage(data);
+      updateStats(data);
+    } else if (data.type === 'status') {
+      handleStatus(data);
+    }
+  }
+
+  function handleStatus(data) {
+    const s = data.status;
+    if (s === 'running') {
+      setStatus('running', '测试中');
+      isPaused = false;
+    } else if (s === 'paused') {
+      setStatus('paused', '已暂停（等待人工输入）');
+      isPaused = true;
+    } else if (s === 'stopped') {
+      setStatus('stopped', '测试已结束');
+    }
+  }
+
+  // ── 消息渲染 ─────────────────────────────────────────
+  function addMessage(data) {
+    const { role, content, round, timestamp } = data;
+    const container = document.getElementById('messages');
+
+    const msg = document.createElement('div');
+    msg.className = `msg ${role}`;
+
+    const time = new Date(timestamp).toLocaleTimeString('zh-CN', { hour12: false });
+    const roleLabels = { xiaoyi: '小艾', claude: 'Claude', expert: '专家介入', system: '系统' };
+
+    msg.innerHTML = `
+      <div class="msg-meta">
+        <span class="role-tag ${role}">${roleLabels[role] || role}</span>
+        <span>R${round} · ${time}</span>
+      </div>
+      <div class="msg-bubble">${escapeHtml(content)}</div>
+    `;
+
+    container.appendChild(msg);
+    container.scrollTop = container.scrollHeight;
+
+    // 更新轮次显示
+    if (round > currentRound) {
+      currentRound = round;
+      document.getElementById('roundBadge').textContent = `第 ${round} 轮`;
+      document.getElementById('statRound').textContent = round;
+    }
+
+    document.getElementById('footerTime').textContent = time;
+  }
+
+  function addSystemMsg(text) {
+    addMessage({ role: 'system', content: text, round: currentRound, timestamp: new Date().toISOString() });
+  }
+
+  function updateStats(data) {
+    counts.total++;
+    if (data.role === 'xiaoyi') counts.xiaoyi++;
+    if (data.role === 'claude') counts.claude++;
+    document.getElementById('statMsgs').textContent = counts.total;
+    document.getElementById('statXiaoyi').textContent = counts.xiaoyi;
+    document.getElementById('statClaude').textContent = counts.claude;
+  }
+
+  // ── 人工介入 ─────────────────────────────────────────
+  function handleIntervene() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+    // 发送暂停指令
+    ws.send(JSON.stringify({ action: 'pause' }));
+
+    // 显示输入框
+    document.getElementById('interveneBox').style.display = 'flex';
+    document.getElementById('btnIntervene').style.display = 'none';
+    document.getElementById('expertInput').focus();
+  }
+
+  function handleResume() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+    const input = document.getElementById('expertInput').value.trim();
+
+    // 发送恢复指令
+    ws.send(JSON.stringify({
+      action: 'resume',
+      content: input,
+      round: currentRound
+    }));
+
+    // 隐藏输入框
+    document.getElementById('interveneBox').style.display = 'none';
+    document.getElementById('expertInput').value = '';
+    document.getElementById('btnIntervene').style.display = 'flex';
+  }
+
+  // ── 工具函数 ─────────────────────────────────────────
+  function setStatus(state, text) {
+    const dot = document.getElementById('statusDot');
+    dot.className = `status-dot ${state}`;
+    document.getElementById('statusText').textContent = text;
+
+    // 介入按钮状态
+    const btn = document.getElementById('btnIntervene');
+    btn.disabled = (state === 'stopped');
+  }
+
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // 启动
+  connect();
+</script>
+</body>
+</html>

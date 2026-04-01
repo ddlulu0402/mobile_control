@@ -1,0 +1,57 @@
+[2026-03-28 17:12:40,341] [124024596870208] [EnvPool] [INFO] [Load Managers ...]
+[2026-03-28 17:12:40,341] [124024596870208] [EnvPool] [INFO] [Env pool running in cache mode.]
+[2026-03-28 17:12:40,341] [124024596870208] [EnvPool] [INFO] [Prepare to init pool]
+[2026-03-28 17:12:40,342] [124024596870208] [EnvPool] [INFO] [Pool is prepared]
+[2026-03-28 17:12:40,342] [124024596870208] [EnvPool] [INFO] [Get device by selector]
+[2026-03-28 17:12:40,342] [124024596870208] [EnvPool] [INFO] [Apply device in pool]
+[2026-03-28 17:12:40,389] [124019881801280] [Hdc] [INFO] [2MH0123C15000236		USB	Connected	localhost
+]
+[2026-03-28 17:12:41,342] [124024596870208] [EnvPool] [INFO] [Do matches, device:[state:Available, sn:2MH0123C15000236, label:phone], selection option:[device sn:['2MH0123C15000236'], label:phone]]
+[2026-03-28 17:12:41,342] [124024596870208] [EnvPool] [INFO] [Device 2MH0123C15000236: extend value: {}]
+[2026-03-28 17:12:41,349] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell uitest --version with timeout 300.0s]
+[2026-03-28 17:12:41,597] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell uitest --version with timeout 300.0s]
+[2026-03-28 17:12:41,818] [124024596870208] [Device] [INFO] [6.0.2.1]
+[2026-03-28 17:12:41,819] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell param get const.ohos.apiversion with timeout 300.0s]
+[2026-03-28 17:12:41,893] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell whoami with timeout 300.0s]
+[2026-03-28 17:12:41,966] [124024596870208] [Device] [INFO] [Init ui proxy by default socket.]
+[2026-03-28 17:12:41,967] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell ps -ef | grep singleness with timeout 300.0s]
+[2026-03-28 17:12:42,073] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell file /system/bin/uitest with timeout 300.0s]
+[2026-03-28 17:12:42,148] [124024596870208] [Device] [INFO] [uitest version: 6.0.2.1. Using 1.1.10 agent version]
+[2026-03-28 17:12:42,148] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell cat /data/local/tmp/agent.so | grep -a UITEST_AGENT_LIBRARY with timeout 300.0s]
+[2026-03-28 17:12:42,224] [124024596870208] [Device] [INFO] [UITEST_AGENT_LIBRARY@v1.1.10
+]
+[2026-03-28 17:12:42,225] [124024596870208] [Device] [INFO] [local agent version 1.1.10, device agent version 1.1.10]
+[2026-03-28 17:12:42,225] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell file /data/local/tmp/agent.so with timeout 300.0s]
+[2026-03-28 17:12:42,286] [124024596870208] [Device] [INFO] [Device agent is up to date!]
+[2026-03-28 17:12:42,287] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell ps -ef | grep singleness with timeout 300.0s]
+[2026-03-28 17:12:42,387] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell netstat -atn | grep :8012 with timeout 300.0s]
+[2026-03-28 17:12:42,528] [124024596870208] [Device] [INFO] [hypium base version: 6.0.7.210]
+[2026-03-28 17:12:42,528] [124024596870208] [DeviceTest] [INFO] [init DeccVariable cur case object]
+[2026-03-28 17:12:42,528] [124024596870208] [DeviceTest] [INFO] [<div class='aw3-container'><div class='aw3' id='rainbowText'>uidriver.touch(2MH0123C15000236, BY.key('id_text_input')) ui_adaptive</div></div>]
+[2026-03-28 17:12:42,535] [124024596870208] [HypiumBasic] [WARNING] [Fail to find component with <hypium.uidriver.arkuidriver.UiTestComponentFinder object at 0x70cc68307f20>, error: RuntimeError({'code': 17000002, 'message': 'Disallow concurrent use'})]
+[2026-03-28 17:12:42,537] [124024596870208] [HypiumBasic] [ERROR] [Traceback (most recent call last):
+  File "/home/shudong/miniconda3/envs/agent/lib/python3.12/site-packages/hypium/uidriver/common/uicomponent_helper.py", line 27, in find_component
+    return finder.find_component(selector, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shudong/miniconda3/envs/agent/lib/python3.12/site-packages/hypium/uidriver/arkuidriver.py", line 39, in find_component
+    return do_hypium_rpc(ApiConfig(since=9, hmos_since=8),
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shudong/miniconda3/envs/agent/lib/python3.12/site-packages/hypium/uidriver/frontend_api.py", line 486, in do_hypium_rpc
+    return call_backend_api_with_retry(device, api_name_real, caller, params, api_level=device_api_level, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shudong/miniconda3/envs/agent/lib/python3.12/site-packages/hypium/uidriver/frontend_api.py", line 392, in call_backend_api_with_retry
+    return FrontEndClass.call_backend_api(api_name, caller, list(params), **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shudong/miniconda3/envs/agent/lib/python3.12/site-packages/hypium/uidriver/frontend_api.py", line 229, in call_backend_api
+    arg.resolve(target_device)
+  File "/home/shudong/miniconda3/envs/agent/lib/python3.12/site-packages/hypium/uidriver/by.py", line 99, in resolve
+    resolved = FrontEndClass.call_backend_api(src_api, source_by, source_api_args, can_defer=False, raw_return=True)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shudong/miniconda3/envs/agent/lib/python3.12/site-packages/hypium/uidriver/frontend_api.py", line 264, in call_backend_api
+    raise RuntimeError(error_msg)
+RuntimeError: {'code': 17000002, 'message': 'Disallow concurrent use'}
+] [ErrorNo=00000]
+[2026-03-28 17:12:42,537] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell uitest dumpLayout with timeout 20.0s]
+[2026-03-28 17:12:43,187] [124024596870208] [Hdc] [INFO] [2MH0123C15000236 execute command: hdc shell rm /data/local/tmp/layout_5141275741.json with timeout 10.0s]
+[2026-03-28 17:12:43,274] [124024596870208] [DeviceTest] [ERROR] [[Script-0203002] {'code': 17000002, 'message': 'Disallow concurrent use'}] [ErrorNo=00000, is_traceback=True]
+[2026-03-28 17:12:43,274] [124024596870208] [DeviceTest] [INFO] [flash error msg.]
