@@ -38,3 +38,6 @@
 [2026-04-01 16:39:55,472] [133362671703104] [DeviceTest] [INFO] [<div class='aw'>uidriver.find_component(2MH0123C15000236, BY.key('id_text_input')) cost: 1.127s</div>]
 [2026-04-01 16:39:55,473] [133362671703104] [DeviceTest] [INFO] [<div class='aw'>uidriver.find_component(2MH0123C15000236, BY.key('id_text_input'))</div>]
 [2026-04-01 16:39:55,600] [133362671703104] [DeviceTest] [INFO] [<div class='aw'>uidriver.find_component(2MH0123C15000236, BY.key('id_text_input')) cost: 0.126s</div>]
+[2026-04-01 18:37:25,960] [133357975369280] [Hdc] [INFO] [2LQ0223A26029362		USB	Offline	localhost
+2MH0123C15000236		USB	Offline	localhost
+]

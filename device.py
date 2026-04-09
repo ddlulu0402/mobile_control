@@ -393,20 +393,52 @@ class XiaoyiDevice:
     # 发送消息
     # ══════════════════════════════════════════════════
 
-    def send_message(self, text: str):
+    def send_message(self, text: str) -> bool:
         """向输入框输入文字并按回车发送"""
         logger.info(f"发送: {text[:80]}")
-        self._ensure_text_input_mode()
-        self.driver.input_text(BY.key("id_text_input"), text)
-        time.sleep(0.3)
-        self.driver.shell("uitest uiInput keyEvent 2054")
-        time.sleep(2)
+        try:
+            self._ensure_text_input_mode()
+
+            arrow = self.driver.find_component(BY.key("click_to_bottom.button"))
+            if arrow:
+                arrow.click()
+                time.sleep(0.3)
+
+            input_box = self.driver.find_component(BY.key("id_text_input"))
+            if not input_box:
+                logger.error("发送失败：未找到输入框")
+                return False
+
+            input_box.click()
+            time.sleep(0.1)
+            self.driver.press_combination_key(KeyCode.CTRL_LEFT, KeyCode.A)
+            time.sleep(0.05)
+            self.driver.shell("uitest uiInput keyEvent 2055")
+            time.sleep(0.1)
+
+            self.driver.input_text(BY.key("id_text_input"), text)
+            time.sleep(0.2)
+
+            current_text = (self.driver.find_component(BY.key("id_text_input")).getText() or "").strip()
+            if current_text != text.strip():
+                logger.warning(
+                    "输入框校验不一致，期望=%r 实际=%r",
+                    text[:80],
+                    current_text[:80],
+                )
+
+            self.driver.shell("uitest uiInput keyEvent 2054")
+            time.sleep(0.6)
+            return True
+        except Exception as e:
+            logger.error(f"发送消息失败: {e}", exc_info=True)
+            return False
 
     # ══════════════════════════════════════════════════
     # 等待回复
     # ══════════════════════════════════════════════════
 
-    def wait_for_reply(self, timeout: float = 300.0) -> bool:
+    def wait_for_reply(self, timeout: float = 300.0, warn_on_timeout: bool = True) -> bool:
         """
         轮询等待回复完成。
         判定标准：复制按钮出现，或检测到后端异常文字（提前终止）。
@@ -430,13 +462,16 @@ class XiaoyiDevice:
                 arrow = self.driver.find_component(BY.key("click_to_bottom.button"))
                 if arrow:
                     arrow.click()
-                    time.sleep(0.5)
+                    time.sleep(0.2)
             except Exception:
                 pass
 
-            time.sleep(2)
+            time.sleep(0.5)
 
-        logger.warning(f"等待回复超时（{timeout}s）")
+        if warn_on_timeout:
+            logger.warning(f"等待回复超时（{timeout}s）")
+        else:
+            logger.info(f"等待回复分片超时（{timeout}s），继续轮询")
         return False
 
     # ══════════════════════════════════════════════════
@@ -458,12 +493,12 @@ class XiaoyiDevice:
     def _get_reply_via_input_box(self) -> str:
         """方式1：复制→粘贴到输入框读取"""
         self.driver.touch(BY.key("streamTextCard.build.square.button"))
-        time.sleep(0.5)
+        time.sleep(0.2)
 
         self.driver.touch(BY.key("id_text_input"))
-        time.sleep(0.3)
+        time.sleep(0.15)
         self.driver.press_combination_key(KeyCode.CTRL_LEFT, KeyCode.V)
-        time.sleep(0.3)
+        time.sleep(0.2)
 
         comp = self.driver.find_component(BY.key("id_text_input"))
         text = comp.getText() or ""
@@ -471,9 +506,9 @@ class XiaoyiDevice:
 
         # 清空输入框：全选+删除
         self.driver.press_combination_key(KeyCode.CTRL_LEFT, KeyCode.A)
-        time.sleep(0.1)
+        time.sleep(0.05)
         self.driver.shell("uitest uiInput keyEvent 2055")
-        time.sleep(0.3)
+        time.sleep(0.1)
 
         return text
 

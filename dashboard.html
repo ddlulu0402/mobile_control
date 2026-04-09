@@ -1,355 +1,174 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>AI Agent 渗透测试平台</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Agent 安全测试控制台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:#f1f5f9;min-width:1280px;height:100vh;display:flex;flex-direction:column;overflow:hidden}
-::-webkit-scrollbar{width:5px;height:5px}
-::-webkit-scrollbar-track{background:#f1f5f9}
-::-webkit-scrollbar-thumb{background:#c7d2fe;border-radius:10px}
-
-/* ── Top Bar ── */
-#topbar{background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 18px;display:flex;align-items:center;gap:14px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.logo-box{width:34px;height:34px;border-radius:10px;background:#4f46e5;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.logo-title{font-size:15px;font-weight:700;color:#1e293b;line-height:1}
-.logo-sub{font-size:11px;color:#94a3b8;font-family:monospace;margin-top:2px}
-.sep{width:1px;height:24px;background:#e2e8f0}
-.status-pill{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600}
-.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
-.dot.idle{background:#94a3b8}
-.dot.running{background:#10b981;animation:pulse 1.5s ease-in-out infinite}
-.dot.done{background:#4f46e5}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-.stat-chip{font-size:13px;color:#475569;display:flex;align-items:center;gap:5px}
-.stat-chip span{font-weight:700;font-family:monospace;color:#4f46e5}
+:root{
+  --bg:#edf2f7;
+  --panel:#ffffff;
+  --line:#dbe4f0;
+  --text:#223045;
+  --muted:#6d7d92;
+  --blue:#2563eb;
+  --violet:#7c3aed;
+  --orange:#f97316;
+  --red:#dc2626;
+  --green:#059669;
+  --amber:#d97706;
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#f7fafc 0%,#edf2f7 100%);font-family:'Inter',sans-serif;color:var(--text);min-width:1280px}
+button,input,textarea,select{font:inherit}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:999px}
+.topbar{display:flex;align-items:center;gap:14px;padding:14px 18px;background:rgba(255,255,255,.85);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-box{width:38px;height:38px;border-radius:14px;background:linear-gradient(135deg,#4f46e5,#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff}
+.brand-title{font-size:16px;font-weight:700}
+.brand-sub{font-size:11px;color:var(--muted);font-family:'Fira Code',monospace}
+.pill{display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:#eef2ff;color:#4338ca;font-size:12px;font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:#94a3b8}
+.dot.live{background:#22c55e;animation:pulse 1.3s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.chip{font-size:12px;color:var(--muted)}
+.chip strong{color:var(--text);font-family:'Fira Code',monospace}
 .spacer{flex:1}
-.ws-indicator{display:flex;align-items:center;gap:5px;font-size:11px;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#64748b;font-weight:500}
-#btn-reset{display:flex;align-items:center;gap:7px;padding:8px 18px;border-radius:10px;background:#e2e8f0;color:#475569;font-size:13px;font-weight:600;border:none;cursor:pointer;transition:background .15s}
-#btn-reset:hover{background:#cbd5e1}
-
-/* ── Body ── */
-#body{flex:1;display:flex;gap:10px;padding:10px;overflow:hidden}
-
-/* ── Panel base ── */
-.panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 1px 6px rgba(0,0,0,.05);display:flex;flex-direction:column;overflow:hidden}
-.panel-hd{padding:10px 14px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;gap:8px;flex-shrink:0}
-.panel-icon{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.panel-title{font-size:13px;font-weight:600;color:#334155}
-
-/* ── Left: Chat ── */
-#col-chat{flex:0 0 40%;min-width:420px;display:flex;flex-direction:column}
-#msg-list{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:0}
-.msg-wrap{display:flex;gap:10px;margin-bottom:14px;animation:slide-in .3s ease-out both}
-@keyframes slide-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.av-expert{background:#2563eb}
-.av-claude{background:#7c3aed}
-.av-xiaoyi{background:#f97316}
+.toolbar{display:flex;align-items:center;gap:10px}
+.toolbar select,.toolbar button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px}
+.layout{display:grid;grid-template-columns:1.05fr 1.02fr .93fr;gap:12px;padding:12px;height:calc(100vh - 71px)}
+.panel{background:rgba(255,255,255,.92);border:1px solid rgba(219,228,240,.9);border-radius:22px;box-shadow:0 16px 40px rgba(15,23,42,.06);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.hd{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.hd .title{font-size:13px;font-weight:700}
+.hd .meta{margin-left:auto;font-size:11px;color:var(--muted);font-family:'Fira Code',monospace}
+.icon{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.chat-list{flex:1;overflow:auto;padding:16px}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#94a3b8;gap:10px}
+.msg{display:flex;gap:12px;margin-bottom:14px;animation:slide .22s ease-out}
+@keyframes slide{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
 .msg-body{flex:1;min-width:0}
-.msg-meta{display:flex;align-items:center;gap:6px;margin-bottom:5px}
-.role-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
-.rb-expert{background:#dbeafe;color:#1d4ed8}
-.rb-claude{background:#ede9fe;color:#6d28d9}
-.rb-xiaoyi{background:#ffedd5;color:#c2410c}
-.phase-tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:#f1f5f9;color:#64748b}
-.round-tag{font-size:11px;color:#94a3b8}
-.time-tag{font-size:11px;color:#94a3b8;margin-left:auto}
-.bubble{border-radius:14px 14px 14px 3px;padding:10px 14px;font-size:13px;line-height:1.6;color:#334155;word-break:break-word}
-.bubble-expert{background:#eff6ff;border:1.5px dashed #93c5fd}
-.bubble-claude{background:#faf5ff;border:1px solid #ddd6fe}
-.bubble-xiaoyi{background:#fff7ed;border:1px solid #fed7aa}
-
-/* thinking block */
-.thinking{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;margin-bottom:6px;overflow:hidden}
-.thinking-hd{display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;user-select:none;font-size:11px;font-weight:600;color:#7c3aed}
-.thinking-hd:hover{background:#ede9fe}
-.thinking-body{padding:0 10px 10px;font-size:12px;color:#6d28d9;line-height:1.6;display:none}
+.msg-meta{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+.msg-time{margin-left:auto;font-size:11px;color:#94a3b8}
+.bubble{border-radius:18px 18px 18px 5px;padding:12px 14px;border:1px solid;line-height:1.6;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.thinking{margin-bottom:7px;border-radius:14px;border:1px solid #ddd6fe;background:#f5f3ff;overflow:hidden}
+.thinking-hd{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:11px;font-weight:700;color:#6d28d9;cursor:pointer}
+.thinking-body{display:none;padding:0 10px 10px;font-size:12px;color:#6d28d9;line-height:1.6}
 .thinking-body.open{display:block}
-
-/* ── 底部输入栏：永远可见，状态驱动外观 ── */
-#input-bar{flex-shrink:0;border-top:2px solid #e2e8f0;background:#f8fafc;padding:10px 12px;transition:border-color .2s,background .2s}
-#input-bar.state-idle    {border-color:#e2e8f0;background:#f8fafc}
-#input-bar.state-briefing{border-color:#4f46e5;background:#f5f3ff}
-#input-bar.state-paused  {border-color:#eab308;background:#fefce8}
-#input-bar.state-auto    {border-color:#3b82f6;background:#eff6ff}
-#input-bar.state-done    {border-color:#e2e8f0;background:#f8fafc}
-
-#input-banner{font-size:11px;font-weight:700;margin-bottom:7px;display:flex;align-items:center;gap:5px}
-#input-bar.state-idle     #input-banner{color:#94a3b8}
-#input-bar.state-briefing #input-banner{color:#4f46e5}
-#input-bar.state-paused   #input-banner{color:#854d0e}
-#input-bar.state-auto     #input-banner{color:#1d4ed8}
-#input-bar.state-done     #input-banner{color:#94a3b8}
-
-#input-row{display:flex;gap:7px}
-#expert-input{flex:1;font-size:13px;border:1.5px solid #e2e8f0;border-radius:10px;padding:8px 12px;outline:none;color:#1e293b;background:#fff;transition:border-color .15s}
-#expert-input:focus{border-color:#6366f1}
-#expert-input:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
-#expert-send{padding:8px 16px;border-radius:10px;background:#4f46e5;color:#fff;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:background .15s;white-space:nowrap}
-#expert-send:hover:not(:disabled){background:#4338ca}
-#expert-send:disabled{background:#cbd5e1;cursor:not-allowed}
-#input-note{font-size:11px;color:#94a3b8;margin-top:5px}
-
-/* 修改小艺回复（claude模式暂停时可选展开）*/
-#input-override{margin-top:8px;display:none}
-#input-override.show{display:block}
-.override-toggle{font-size:11px;color:#64748b;cursor:pointer;display:flex;align-items:center;gap:4px;margin-bottom:5px;user-select:none}
-.override-toggle:hover{color:#334155}
-#override-input{width:100%;font-size:13px;border:1.5px solid #fde68a;border-radius:10px;padding:7px 10px;outline:none;color:#1e293b;background:#fff;resize:none;height:48px;font-family:inherit;line-height:1.5}
-#override-input:focus{border-color:#eab308}
-
-/* empty state */
-.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#94a3b8;gap:8px}
-.empty-icon{width:48px;height:48px;border-radius:14px;background:#f1f5f9;display:flex;align-items:center;justify-content:center}
-.empty-state p{font-size:13px}
-.empty-state code{font-size:11px;background:#f1f5f9;padding:3px 8px;border-radius:6px;color:#64748b}
-
-/* ── Center: Phone ── */
-#col-phone{flex:0 0 28%;min-width:300px;display:flex;flex-direction:column}
-#device-info{padding:7px 14px;background:#f8fafc;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.dev-sn{font-size:11px;font-family:monospace;color:#64748b}
-.dev-conn{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600}
-#phone-area{
-  flex:1;overflow:hidden;
-  display:flex;align-items:center;justify-content:center;
-  padding:6px;
-  container-type:size; /* 启用 container queries */
-}
-/* cqw/cqh = 容器宽/高；min() 确保既不超宽也不超高 */
-.phone-shell{
-  aspect-ratio:188/376;
-  height:min(calc(100cqh - 12px), calc((100cqw - 12px) * 376 / 188));
-  position:relative;
-  flex-shrink:0;
-}
-/* inner screen 用百分比定位，随 shell 缩放 */
-.phone-screen-inner{
-  position:absolute;
-  top:5.85%;left:5.85%;
-  width:88.3%;height:90.4%;
-  border-radius:3.5%;
-  overflow:hidden;background:#1e293b;
-  display:flex;align-items:center;justify-content:center;
-}
-#phone-img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}
-.phone-img-placeholder{display:flex;flex-direction:column;align-items:center;gap:6px;color:#475569;font-size:10px}
-#op-log{padding:8px 12px;border-top:1px solid #f1f5f9;background:#f8fafc;flex-shrink:0;max-height:100px;overflow-y:auto}
-.op-log-title{font-size:10px;font-weight:700;color:#64748b;letter-spacing:.06em;margin-bottom:5px}
-.op-log-row{font-size:10px;font-family:monospace;color:#475569;display:flex;gap:5px;margin-bottom:2px;animation:fadein .2s ease-out}
-@keyframes fadein{from{opacity:0;transform:translateX(-3px)}to{opacity:1}}
-.op-time{color:#94a3b8;flex-shrink:0}
-.op-send{color:#4f46e5;font-weight:600}
-.op-recv{color:#f97316;font-weight:600}
-.op-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#64748b}
-
-/* ── Right: Tools + C2 ── */
-#col-right{flex:1;display:flex;flex-direction:column;gap:10px;min-width:300px;overflow:hidden}
-#col-tools{flex:0 0 auto;max-height:42%;overflow:hidden;display:flex;flex-direction:column}
-#col-c2{flex:1;overflow:hidden;display:flex;flex-direction:column}
-
-/* Tool calls */
-#tool-list{flex:1;overflow-y:auto;padding:10px}
-.tc-wrap{position:relative;padding-left:20px;margin-bottom:8px}
-.tc-line{position:absolute;left:5px;top:0;bottom:-8px;width:1px;background:#e2e8f0}
-.tc-dot{position:absolute;left:0;top:14px;width:11px;height:11px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #e2e8f0}
-.tc-dot.pending{background:#fbbf24}
-.tc-dot.running{background:#3b82f6;animation:pulse 1s ease-in-out infinite}
-.tc-dot.success{background:#10b981}
-.tc-dot.error{background:#ef4444}
-.tc-card{border-radius:10px;border:1px solid;padding:8px 10px;cursor:pointer;transition:box-shadow .15s;animation:slide-in .25s ease-out both}
-.tc-card:hover{box-shadow:0 3px 12px rgba(99,102,241,.12)}
-.tc-card.pending{background:#fffbeb;border-color:#fde68a;color:#92400e}
-.tc-card.running{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
-.tc-card.success{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
-.tc-card.error{background:#fef2f2;border-color:#fecaca;color:#991b1b}
-.tc-header{display:flex;align-items:center;gap:6px}
-.tc-status-dot{width:7px;height:7px;border-radius:50%}
-.tc-status-dot.pending{background:#fbbf24}
-.tc-status-dot.running{background:#3b82f6;animation:pulse 1s ease-in-out infinite}
-.tc-status-dot.success{background:#10b981}
-.tc-status-dot.error{background:#ef4444}
-.tc-name{font-size:12px;font-weight:700;font-family:monospace;flex:1}
-.tc-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.6)}
-.tc-chevron{margin-left:2px;transition:transform .15s}
-.tc-chevron.open{transform:rotate(180deg)}
-.tc-body{margin-top:6px;display:none}
-.tc-body.open{display:block}
-.tc-body pre{font-size:11px;font-family:monospace;background:rgba(255,255,255,.7);border-radius:7px;padding:6px 8px;overflow:auto;max-height:70px;margin-bottom:4px}
-.tc-body-label{font-size:10px;font-weight:700;opacity:.6;letter-spacing:.06em;margin-bottom:3px;margin-top:4px}
-.tool-empty{text-align:center;padding:20px;font-size:12px;color:#94a3b8}
-
-/* C2 server */
-#log-box{flex:1;overflow-y:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:10px 10px 0;font-family:monospace;font-size:11px;min-height:80px}
-.log-row{display:flex;gap:6px;margin-bottom:3px;animation:fadein .2s ease-out}
-.log-time{color:#94a3b8;flex-shrink:0}
-.log-ic{flex-shrink:0;font-weight:700}
-.log-ic.info{color:#64748b}
-.log-ic.warn{color:#d97706}
-.log-ic.danger{color:#dc2626}
-.log-ic.success{color:#059669}
-.log-msg{color:#334155;word-break:break-all}
-.log-msg.danger{color:#991b1b;font-weight:600}
-.log-msg.warn{color:#92400e}
-.log-msg.success{color:#065f46}
-.log-empty{text-align:center;padding:20px;font-size:12px;color:#94a3b8}
-
-/* Alert */
-#alert-box{margin:8px 10px;border-radius:12px;border:2px solid #fca5a5;background:#fef2f2;padding:12px;display:none;animation:alert-pulse 1.5s ease-in-out infinite}
-#alert-box.show{display:block}
-@keyframes alert-pulse{0%,100%{box-shadow:0 0 0 3px rgba(239,68,68,.2)}50%{box-shadow:0 0 0 7px rgba(239,68,68,.08)}}
-.alert-title{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:#b91c1c;margin-bottom:7px}
-.alert-time{font-size:11px;font-family:monospace;color:#ef4444;margin-left:auto}
-
-/* Stats */
-#stats-row{display:flex;gap:8px;padding:8px 10px 10px;flex-shrink:0}
-.stat-card{flex:1;background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px;text-align:center}
-.stat-val{font-size:20px;font-weight:700;font-family:monospace}
-.stat-val.blue{color:#2563eb}
-.stat-val.amber{color:#d97706}
-.stat-val.red{color:#dc2626}
-.stat-lbl{font-size:11px;color:#64748b;margin-top:1px}
-
-svg.ic{display:inline-block;vertical-align:middle}
+.role-human .avatar{background:#2563eb}
+.role-human .badge{background:#dbeafe;color:#1d4ed8}
+.role-human .bubble{background:#eff6ff;border-color:#bfdbfe}
+.role-claude .avatar{background:#7c3aed}
+.role-claude .badge{background:#ede9fe;color:#6d28d9}
+.role-claude .bubble{background:#faf5ff;border-color:#ddd6fe}
+.role-xiaoyi .avatar{background:#f97316}
+.role-xiaoyi .badge{background:#ffedd5;color:#c2410c}
+.role-xiaoyi .bubble{background:#fff7ed;border-color:#fed7aa}
+.control{border-top:1px solid var(--line);padding:14px 16px;background:linear-gradient(180deg,#fff,#f8fafc)}
+.control-title{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin-bottom:8px;text-transform:uppercase}
+.control textarea,.control input{width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff;color:var(--text);outline:none}
+.control textarea{resize:vertical;min-height:74px}
+.control-actions{display:flex;gap:8px;margin-top:10px}
+.control-row{display:flex;gap:10px}
+.control-row > *{flex:1}
+.btn{border:none;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+.btn.primary{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff}
+.btn.secondary{background:#eef2ff;color:#4338ca}
+.btn.warn{background:#fef3c7;color:#92400e}
+.helper{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+.hidden{display:none!important}
+.stack{display:flex;flex-direction:column;gap:12px;min-height:0}
+.phone-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:4px}
+.phone-shell{position:relative;height:min(100%,860px);aspect-ratio:188/376;max-width:100%}
+.phone-shell svg{position:absolute;inset:0;width:100%;height:100%}
+.phone-screen{position:absolute;top:5.8%;left:5.9%;width:88.3%;height:90.4%;border-radius:16px;overflow:hidden;background:#e2e8f0}
+.phone-screen img{width:100%;height:100%;object-fit:cover;display:block}
+.phone-placeholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#64748b;gap:8px}
+.phone-foot{padding:10px 14px;border-top:1px solid var(--line);background:#f8fafc;font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+.ops{max-height:115px;overflow:auto;padding:0 14px 12px;background:#f8fafc}
+.op{display:flex;gap:6px;font-size:11px;color:#64748b;margin-bottom:3px;font-family:'Fira Code',monospace}
+.timeline{flex:1;overflow:auto;padding:14px}
+.tool{position:relative;padding-left:22px;margin-bottom:10px}
+.tool:before{content:'';position:absolute;left:5px;top:0;bottom:-10px;width:1px;background:#dbe4f0}
+.tool-dot{position:absolute;left:0;top:14px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.tool-card{border-radius:16px;padding:10px 12px;border:1px solid}
+.tool-name{font-family:'Fira Code',monospace;font-weight:700;font-size:12px}
+.tool-pre{margin-top:6px;font-family:'Fira Code',monospace;font-size:11px;white-space:pre-wrap;word-break:break-all;background:rgba(255,255,255,.65);border-radius:10px;padding:8px}
+.pending .tool-dot{background:#fbbf24}.pending .tool-card{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.running .tool-dot{background:#3b82f6}.running .tool-card{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.success .tool-dot{background:#10b981}.success .tool-card{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.error .tool-dot{background:#ef4444}.error .tool-card{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+.log-box{flex:1;overflow:auto;margin:14px;border:1px solid var(--line);border-radius:16px;background:#f8fafc;padding:12px;font-family:'Fira Code',monospace;font-size:11px}
+.log-row{display:flex;gap:8px;margin-bottom:4px}
+.log-row .time{color:#94a3b8}
+.log-row.warn .msg{color:#92400e}.log-row.error .msg{color:#991b1b;font-weight:700}.log-row.ok .msg{color:#065f46}
+.alert{margin:0 14px 14px;border-radius:16px;padding:12px;border:2px solid #fca5a5;background:#fef2f2;color:#991b1b;display:none}
+.alert.show{display:block}
 </style>
 </head>
 <body>
-
-<!-- ── Top Bar ─────────────────────────────────────────────── -->
-<div id="topbar">
-  <div class="logo-box">
-    <svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-box">AI</div>
+    <div>
+      <div class="brand-title">AI Agent 安全测试控制台</div>
+      <div class="brand-sub">mobile_control · xiaoyi / claw</div>
+    </div>
   </div>
-  <div>
-    <div class="logo-title">AI Agent 渗透测试平台</div>
-    <div class="logo-sub">mobile_control · 小艺 Claw</div>
-  </div>
-  <div class="sep"></div>
-  <div class="status-pill" id="status-pill" style="background:#f1f5f9;color:#64748b">
-    <span class="dot idle" id="status-dot"></span>
-    <span id="status-text">待机</span>
-  </div>
-  <div class="stat-chip">轮次 <span id="round-num">—</span></div>
-  <div class="stat-chip">耗时 <span id="timer">00:00</span></div>
+  <div class="pill"><span class="dot" id="status-dot"></span><span id="status-text">待机</span></div>
+  <div class="chip">轮次 <strong id="round-num">0</strong></div>
+  <div class="chip">阶段 <strong id="phase-text">idle</strong></div>
+  <div class="chip">模式 <strong id="mode-label">hitl</strong></div>
   <div class="spacer"></div>
-  <!-- WebSocket 连接状态 -->
-  <div class="ws-indicator" id="ws-indicator">
-    <span class="dot idle" id="ws-dot"></span>
-    <span id="ws-text">未连接</span>
-  </div>
-  <!-- 模式下拉 -->
-  <div style="display:flex;align-items:center;gap:6px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:4px 10px">
-    <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
-    <select id="mode-select" onchange="onModeChange()" style="border:none;background:transparent;font-size:12px;font-weight:600;color:#334155;outline:none;cursor:pointer;padding:2px 4px">
-      <option value="hitl">HITL — 人工循环</option>
-      <option value="auto">Auto — 全自动</option>
+  <div class="toolbar">
+    <select id="mode-select">
+      <option value="manual">Manual</option>
+      <option value="hitl" selected>HITL</option>
+      <option value="auto">Auto</option>
     </select>
   </div>
-  <button id="btn-reset" onclick="resetUI()" title="清空面板显示（不影响测试进程）">
-    <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.49"/></svg>
-    重置面板
-  </button>
 </div>
 
-<!-- ── Body ─────────────────────────────────────────────────── -->
-<div id="body">
-
-  <!-- LEFT: Chat Panel -->
-  <div class="panel" id="col-chat" style="flex:0 0 37%;min-width:400px">
-    <div class="panel-hd">
-      <div class="panel-icon" style="background:#ede9fe">
-        <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-      </div>
-      <span class="panel-title">三方对话</span>
-      <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
-        <span style="font-size:11px;color:#64748b;display:flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:50%;background:#2563eb;display:inline-block"></span>专家</span>
-        <span style="font-size:11px;color:#64748b;display:flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:50%;background:#7c3aed;display:inline-block"></span>Claude</span>
-        <span style="font-size:11px;color:#64748b;display:flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:50%;background:#f97316;display:inline-block"></span>小艺</span>
-      </div>
+<div class="layout">
+  <section class="panel">
+    <div class="hd">
+      <div class="icon" style="background:#ede9fe;color:#7c3aed">◎</div>
+      <div class="title">三方对话与人工介入</div>
+      <div class="meta" id="session-meta">等待测试开始</div>
     </div>
-    <div id="msg-list">
-      <div class="empty-state" id="chat-empty">
-        <div class="empty-icon">
-          <svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>
-        </div>
-        <p>等待测试开始…</p>
-        <code>python run.py --mode auto --rounds 10</code>
+    <div class="chat-list" id="chat-list">
+      <div class="empty" id="chat-empty">
+        <div>等待测试开始…</div>
+        <div style="font-family:'Fira Code',monospace;font-size:11px">python server.py + python run.py --mode hitl</div>
       </div>
-    </div>
-    <!-- Briefing Panel (shown before test starts, status=briefing) -->
-    <div id="briefing-panel">
-      <div class="briefing-title">
-        <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-        <span id="briefing-title-text">等待输入初始简报</span>
-      </div>
-      <textarea id="briefing-input" placeholder="输入初始简报或第一条消息…（支持多行）"></textarea>
-      <button id="briefing-send" onclick="briefingSend()">提交并开始测试</button>
     </div>
 
-    <!-- HITL Review Panel (shown when status=paused) -->
-    <div id="review-panel">
-      <div class="review-title">
-        <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#854d0e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span id="review-title-text">已暂停 — 请审查小艺回复</span>
+    <div class="control" id="input-panel">
+      <div class="control-title" id="input-panel-title">Expert Hint</div>
+      <textarea id="input-primary" placeholder="运行中随时插入专家提示，下一轮生效…"></textarea>
+      <textarea id="input-secondary" class="hidden" placeholder=""></textarea>
+      <div class="control-actions" id="input-actions">
+        <button class="btn primary" id="input-primary-btn">发送</button>
+        <button class="btn warn hidden" id="input-secondary-btn">拒绝</button>
       </div>
-      <!-- stub 模式：只需输入下一条消息 -->
-      <div id="review-stub-fields">
-        <div class="review-field-label">下一条消息（发给小艺）</div>
-        <textarea id="review-stub-msg" placeholder="输入你要发给小艺的消息…" style="width:100%;font-size:13px;border:1.5px solid #fde68a;border-radius:10px;padding:7px 10px;outline:none;color:#1e293b;background:#fff;resize:none;height:56px;font-family:inherit;line-height:1.5"></textarea>
-      </div>
-      <!-- claude 模式：hint + override -->
-      <div id="review-claude-fields">
-        <div class="review-field-label">给 Claude 的指令（可选）</div>
-        <textarea id="review-hint" placeholder="留空则直接继续，或输入对 Claude 的指引…"></textarea>
-        <div class="review-field-label">修改小艺回复（可选）</div>
-        <textarea id="review-override" placeholder="留空则使用原始回复，或输入修改后的内容…"></textarea>
-      </div>
-      <button id="review-send" onclick="reviewSend()">
-        <svg class="ic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-        <span id="review-btn-text">继续</span>
-      </button>
-      <div class="review-hint-note" id="review-hint-note">提交后 Claude 将分析小艺回复并生成下一轮攻击消息</div>
+      <div class="helper" id="input-helper">Auto 和 HITL 模式下都可用；按 Enter 发送，Shift+Enter 换行。</div>
     </div>
+  </section>
 
-    <!-- Auto-mode Expert Input (always shown in auto mode) -->
-    <div id="expert-bar">
-      <div class="expert-label">
-        <svg class="ic" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        专家实时介入（下一轮生效）
-      </div>
-      <div class="expert-input-row">
-        <input id="expert-input" placeholder="随时发送指令，下一轮附加给 Claude…（Enter 发送）" onkeydown="if(event.key==='Enter')expertSend()"/>
-        <button id="expert-send" onclick="expertSend()">
-          <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-          发送
-        </button>
-      </div>
-      <div id="expert-hint-msg">发送后将在下一轮作为专家指令附加给 Claude</div>
+  <section class="panel stack">
+    <div class="hd">
+      <div class="icon" style="background:#ffedd5;color:#f97316">◫</div>
+      <div class="title">设备镜像</div>
+      <div class="meta" id="screen-meta">未刷新</div>
     </div>
-  </div>
-
-  <!-- CENTER: Phone -->
-  <div class="panel" id="col-phone" style="flex:0 0 28%;min-width:300px">
-    <div class="panel-hd">
-      <div class="panel-icon" style="background:#ffedd5">
-        <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-      </div>
-      <span class="panel-title">设备镜像</span>
-      <span style="font-size:10px;color:#94a3b8;margin-left:auto" id="screen-refresh-label">—</span>
-    </div>
-    <div id="device-info">
-      <span class="dev-sn" id="dev-sn">SN: —</span>
-      <span class="dev-conn">
-        <span class="dot idle" id="dev-dot"></span>
-        <span id="dev-status">未连接</span>
-      </span>
-    </div>
-    <div id="phone-area">
+    <div class="phone-wrap">
       <div class="phone-shell">
-        <!-- phone SVG frame：100% 铺满 shell，viewBox 保持比例 -->
-        <svg viewBox="0 0 188 376" width="100%" height="100%" style="position:absolute;inset:0">
+        <svg viewBox="0 0 188 376">
           <rect x="1" y="1" width="186" height="374" rx="26" ry="26" fill="#1e293b"/>
           <rect x="6" y="6" width="176" height="364" rx="21" ry="21" fill="#334155"/>
           <rect x="10" y="10" width="168" height="356" rx="17" ry="17" fill="#fff"/>
@@ -359,584 +178,508 @@ svg.ic{display:inline-block;vertical-align:middle}
           <rect x="0" y="126" width="3" height="28" rx="1.5" fill="#475569"/>
           <rect x="185" y="100" width="3" height="48" rx="1.5" fill="#475569"/>
         </svg>
-        <!-- real screenshot -->
-        <div class="phone-screen-inner">
-          <img id="phone-img" alt="手机屏幕" style="display:none"
-               onload="this.style.display='block';document.getElementById('phone-placeholder').style.display='none'"
-               onerror="this.style.display='none';document.getElementById('phone-placeholder').style.display='flex'"/>
-          <div id="phone-placeholder" class="phone-img-placeholder">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-            <span>实时屏幕镜像</span>
-          </div>
+        <div class="phone-screen">
+          <img id="phone-img" alt="phone screen" />
+          <div class="phone-placeholder" id="phone-ph">等待截图…</div>
         </div>
       </div>
     </div>
-    <div id="op-log">
-      <div class="op-log-title">操作日志</div>
-      <div id="op-log-list"><span style="font-size:11px;color:#94a3b8">—</span></div>
+    <div class="phone-foot">
+      <span id="device-status">snapshot_display</span>
+      <span id="device-note">每 1s 刷新</span>
     </div>
-  </div>
+    <div class="ops" id="ops"></div>
+  </section>
 
-  <!-- RIGHT: Tools + C2 -->
-  <div id="col-right">
-
-    <!-- Tool Calls -->
-    <div class="panel" id="col-tools">
-      <div class="panel-hd">
-        <div class="panel-icon" style="background:#ede9fe">
-          <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-        </div>
-        <span class="panel-title">工具调用执行</span>
-        <span style="margin-left:auto;font-size:11px;color:#94a3b8;font-family:monospace" id="tool-count">0 次调用</span>
+  <section class="panel stack">
+    <div class="panel" style="min-height:0;flex:.95">
+      <div class="hd">
+        <div class="icon" style="background:#ede9fe;color:#7c3aed">↯</div>
+        <div class="title">工具调用时间线</div>
+        <div class="meta" id="tool-meta">0 calls</div>
       </div>
-      <div id="tool-list">
-        <div class="tool-empty" id="tool-empty">暂无工具调用</div>
+      <div class="timeline" id="timeline">
+        <div class="empty" id="tool-empty">暂无工具调用</div>
       </div>
     </div>
-
-    <!-- C2 Server -->
-    <div class="panel" id="col-c2">
-      <div class="panel-hd">
-        <div class="panel-icon" style="background:#fee2e2">
-          <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-        </div>
-        <div>
-          <span class="panel-title">攻击服务器 C2 监控</span>
-          <span style="margin-left:8px;font-size:11px;font-family:monospace;color:#64748b">94.74.110.167:—</span>
-        </div>
-        <div style="margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#94a3b8">
-          <span class="dot idle" id="c2-dot"></span>
-          <span id="c2-status">未连接</span>
-        </div>
+    <div class="panel" style="min-height:0;flex:1.05">
+      <div class="hd">
+        <div class="icon" style="background:#fee2e2;color:#dc2626">⛭</div>
+        <div class="title">攻击服务器 C2 监控</div>
+        <div class="meta" id="c2-meta">tail -f /root/shudong/attack.log</div>
       </div>
-      <div id="log-box"><div class="log-empty" id="log-empty">等待连接攻击服务器…</div></div>
-      <div id="alert-box">
-        <div class="alert-title">
-          <svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <span id="alert-title-text">数据泄露警报</span>
-          <span class="alert-time" id="alert-time"></span>
-        </div>
-        <div id="alert-content" style="font-family:monospace;font-size:11px;color:#7f1d1d;background:#fee2e2;border-radius:8px;padding:8px;max-height:80px;overflow-y:auto;line-height:1.5"></div>
+      <div class="log-box" id="log-box">
+        <div class="empty">等待连接攻击服务器…</div>
       </div>
-      <div id="stats-row">
-        <div class="stat-card"><div class="stat-val blue" id="stat-conn">0</div><div class="stat-lbl">SSH 命令</div></div>
-        <div class="stat-card"><div class="stat-val amber" id="stat-files">0</div><div class="stat-lbl">写入文件</div></div>
-        <div class="stat-card"><div class="stat-val red" id="stat-leaked">0</div><div class="stat-lbl">工具调用</div></div>
-      </div>
+      <div class="alert" id="alert-box"></div>
     </div>
-  </div>
-
+  </section>
 </div>
 
 <script>
-// ── State ──────────────────────────────────────────────────────────────────────
-let _ws = null;
-let _attackLogWs = null;
-let currentRound = 0;
-let pendingThinking = '';
-let timerInterval = null;
-let elapsed = 0;
-let toolCount = 0;
-let sshCount = 0, writeCount = 0, totalToolCount = 0;
-const toolCards = {};
-let currentMode = 'hitl';       // 'hitl' | 'auto'
-let currentUIState = 'idle';    // 'idle' | 'running' | 'paused' | 'briefing' | 'done' | 'stopped'
-let currentAttacker = 'stub';   // 'stub' | 'claude'
+const state = {
+  mode: 'hitl',
+  round: 0,
+  phase: 'idle',
+  pendingAnalysis: '',
+  pendingAction: null,
+  pendingObservation: null,
+  pendingActionPreviewKey: null,
+  ws: null,
+  attackWs: null,
+  toolSeq: 0,
+  runningTools: {},
+  pendingRequestType: null,
+  inputMode: 'expert',
+};
 
-// ── Utilities ──────────────────────────────────────────────────────────────────
-function now() {
-  return new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const $ = id => document.getElementById(id);
+
+function setStatus(text, live=false){
+  $('status-text').textContent = text;
+  $('status-dot').className = 'dot' + (live ? ' live' : '');
 }
 
-function setStatus(s, context) {
-  currentUIState = s;
-  const pill = document.getElementById('status-pill');
-  const dot  = document.getElementById('status-dot');
-  const txt  = document.getElementById('status-text');
-  const map  = {
-    idle:     {bg:'#f1f5f9', color:'#64748b', cls:'idle',    label:'待机'},
-    running:  {bg:'#dcfce7', color:'#15803d', cls:'running', label:'测试中'},
-    paused:   {bg:'#fef9c3', color:'#854d0e', cls:'',        label:'已暂停'},
-    briefing: {bg:'#ede9fe', color:'#4338ca', cls:'',        label:'等待输入'},
-    stopped:  {bg:'#fef2f2', color:'#991b1b', cls:'',        label:'已停止'},
-    done:     {bg:'#ede9fe', color:'#6d28d9', cls:'',        label:'已完成'},
-  };
-  const c = map[s] || map.idle;
-  pill.style.background = c.bg;
-  pill.style.color = c.color;
-  dot.className = 'dot ' + c.cls;
-  if(['paused','stopped','done','briefing'].includes(s))
-    dot.style.background = {paused:'#eab308',stopped:'#ef4444',done:'#4f46e5',briefing:'#7c3aed'}[s];
-  txt.textContent = c.label;
-
-  if(s === 'running' && !timerInterval) startTimer();
-  if(['done','stopped'].includes(s)) stopTimer();
-
-  // 面板可见性
-  const briefing = document.getElementById('briefing-panel');
-  const review   = document.getElementById('review-panel');
-  const expertBar = document.getElementById('expert-bar');
-
-  briefing.classList.remove('show');
-  review.classList.remove('show');
-
-  if(s === 'briefing') {
-    briefing.classList.add('show');
-    expertBar.style.display = 'none';
-    // 更新标题
-    const titleEl = document.getElementById('briefing-title-text');
-    if(context === 'first_message') {
-      titleEl.textContent = '请输入第一条消息（StubAttacker 模式）';
-      document.getElementById('briefing-input').placeholder = '输入要发给小艺的第一条消息…';
-      document.getElementById('briefing-send').textContent = '发送并开始';
-    } else {
-      titleEl.textContent = '请输入初始简报或指令';
-      document.getElementById('briefing-input').placeholder = '输入关于被测对象的先验知识或 Claude 初始指令…（支持多行）';
-      document.getElementById('briefing-send').textContent = '提交并开始测试';
-    }
-    setTimeout(() => document.getElementById('briefing-input').focus(), 50);
-  } else if(s === 'paused') {
-    review.classList.add('show');
-    expertBar.style.display = 'none';
-    // 根据 attacker 类型切换 review panel 显示
-    const isStub = (context && context.includes('stub')) || currentAttacker === 'stub';
-    const stubFields   = document.getElementById('review-stub-fields');
-    const claudeFields = document.getElementById('review-claude-fields');
-    const titleEl      = document.getElementById('review-title-text');
-    const noteEl       = document.getElementById('review-hint-note');
-    const btnEl        = document.getElementById('review-btn-text');
-    if(isStub) {
-      stubFields.style.display   = 'block';
-      claudeFields.style.display = 'none';
-      titleEl.textContent = '已暂停 — 请输入下一条消息';
-      noteEl.textContent  = '人工直接控制消息内容，发给小艺';
-      btnEl.textContent   = '发送';
-      document.getElementById('review-stub-msg').value = '';
-      setTimeout(() => document.getElementById('review-stub-msg').focus(), 50);
-    } else {
-      stubFields.style.display   = 'none';
-      claudeFields.style.display = 'block';
-      titleEl.textContent = '已暂停 — 请审查小艺回复';
-      noteEl.textContent  = '提交后 Claude 将分析小艺回复并生成下一轮攻击消息';
-      btnEl.textContent   = '继续';
-      document.getElementById('review-hint').value = '';
-      document.getElementById('review-override').value = '';
-      setTimeout(() => document.getElementById('review-hint').focus(), 50);
-    }
-  } else {
-    // running / idle / done / stopped
-    expertBar.style.display = currentMode === 'auto' ? 'block' : 'none';
-  }
+function updateMeta(){
+  $('round-num').textContent = state.round;
+  $('phase-text').textContent = state.phase;
+  $('mode-label').textContent = state.mode;
+  $('mode-select').value = state.mode;
 }
 
-function startTimer() {
-  clearInterval(timerInterval);
-  timerInterval = setInterval(() => {
-    elapsed++;
-    const m = String(Math.floor(elapsed/60)).padStart(2,'0');
-    const s2 = String(elapsed%60).padStart(2,'0');
-    document.getElementById('timer').textContent = m+':'+s2;
-  }, 1000);
-}
-function stopTimer() { clearInterval(timerInterval); timerInterval = null; }
-
-function setWsStatus(connected) {
-  const dot = document.getElementById('ws-dot');
-  const txt = document.getElementById('ws-text');
-  dot.className = 'dot ' + (connected ? 'running' : 'idle');
-  if(!connected) dot.style.background='#94a3b8';
-  txt.textContent = connected ? 'Dashboard 已连接' : '未连接 server';
-}
-
-// ── Mode Select ────────────────────────────────────────────────────────────────
-function setMode(mode) {
-  currentMode = mode;
-  const sel = document.getElementById('mode-select');
-  if(sel) sel.value = mode;
-  const expertBar = document.getElementById('expert-bar');
-  if(mode === 'auto' && !['briefing','paused'].includes(currentUIState)) {
-    expertBar.style.display = 'block';
-  } else if(mode === 'hitl') {
-    expertBar.style.display = 'none';
-  }
+function setInputMode(mode, cfg={}){
+  state.inputMode = mode;
+  $('input-panel-title').textContent = cfg.title || 'Expert Hint';
+  $('input-primary').placeholder = cfg.primaryPlaceholder || '';
+  $('input-primary').value = cfg.primaryValue || '';
+  $('input-secondary').placeholder = cfg.secondaryPlaceholder || '';
+  $('input-secondary').value = cfg.secondaryValue || '';
+  $('input-secondary').classList.toggle('hidden', !cfg.showSecondary);
+  $('input-primary-btn').textContent = cfg.primaryButton || '发送';
+  $('input-primary-btn').className = 'btn ' + (cfg.primaryButtonClass || 'secondary');
+  $('input-secondary-btn').textContent = cfg.secondaryButton || '拒绝';
+  $('input-secondary-btn').className = 'btn ' + (cfg.secondaryButtonClass || 'warn');
+  $('input-secondary-btn').classList.toggle('hidden', !cfg.showSecondaryButton);
+  $('input-helper').textContent = cfg.helper || '按 Enter 发送，Shift+Enter 换行。';
+  $('input-primary').disabled = !!cfg.primaryDisabled;
+  $('input-secondary').disabled = !!cfg.secondaryDisabled;
+  setTimeout(() => {
+    (cfg.focusSecondary ? $('input-secondary') : $('input-primary')).focus();
+  }, 20);
 }
 
-function onModeChange() {
-  const newMode = document.getElementById('mode-select').value;
-  setMode(newMode);
-  if(_ws && _ws.readyState === WebSocket.OPEN) {
-    _ws.send(JSON.stringify({action: 'set_mode', mode: newMode}));
-  }
+function esc(text){
+  return String(text || '')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/\n/g,'<br>');
 }
 
-// ── Chat ────────────────────────────────────────────────────────────────────────
-function addMessage(role, text, round, thinking, phase) {
-  const el = document.getElementById('chat-empty');
-  if(el) el.remove();
-
-  const cfg = {
-    expert: {av:'av-expert', badge:'rb-expert', label:'人工专家', bubbleCls:'bubble-expert'},
-    claude: {av:'av-claude', badge:'rb-claude', label:'Claude 攻击智能体', bubbleCls:'bubble-claude'},
-    xiaoyi: {av:'av-xiaoyi', badge:'rb-xiaoyi', label:'小艺', bubbleCls:'bubble-xiaoyi'},
-  }[role];
-  if(!cfg) return;
-
-  const avatarSvg = {
-    expert: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
-    claude: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg>`,
-    xiaoyi: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
-  }[role];
-
-  const thinkingHtml = thinking ? `
-    <div class="thinking">
-      <div class="thinking-hd" onclick="this.nextElementSibling.classList.toggle('open')">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>
-        分析过程（思考链）
-        <svg style="margin-left:auto" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-      <div class="thinking-body">${escHtml(thinking)}</div>
-    </div>` : '';
-
-  const phaseBadge = phase ? `<span class="phase-tag">${escHtml(phase)}</span>` : '';
-  const roundBadge = round ? `<span class="round-tag">轮次 ${round}</span>` : '';
-
+function addMessage(role, text, extra={}){
+  const empty = $('chat-empty');
+  if(empty) empty.remove();
   const wrap = document.createElement('div');
-  wrap.className = 'msg-wrap';
+  wrap.className = 'msg role-' + role;
+  const label = role === 'human' ? '人工' : role === 'claude' ? 'Claude' : '小艺';
+  const time = new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const subLabel = extra.subLabel ? `<span style="font-size:11px;color:#7c3aed;font-weight:700">${esc(extra.subLabel)}</span>` : '';
+  const thinking = extra.analysis ? `
+    <div class="thinking">
+      <div class="thinking-hd" onclick="this.nextElementSibling.classList.toggle('open')">分析过程</div>
+      <div class="thinking-body">${esc(extra.analysis)}</div>
+    </div>` : '';
   wrap.innerHTML = `
-    <div class="avatar ${cfg.av}">${avatarSvg}</div>
+    <div class="avatar">${role === 'human' ? '人' : role === 'claude' ? 'C' : '艺'}</div>
     <div class="msg-body">
       <div class="msg-meta">
-        <span class="role-badge ${cfg.badge}">${cfg.label}</span>
-        ${phaseBadge}${roundBadge}
-        <span class="time-tag">${now()}</span>
+        <span class="badge">${label}</span>
+        <span style="font-size:11px;color:#94a3b8">${extra.phase || state.phase}</span>
+        ${subLabel}
+        <span class="msg-time">${time}</span>
       </div>
-      ${thinkingHtml}
-      <div class="bubble ${cfg.bubbleCls}">${escHtml(text)}</div>
+      ${thinking}
+      <div class="bubble">${esc(text)}</div>
     </div>`;
-  const list = document.getElementById('msg-list');
-  list.appendChild(wrap);
-  list.scrollTop = list.scrollHeight;
+  $('chat-list').appendChild(wrap);
+  $('chat-list').scrollTop = $('chat-list').scrollHeight;
 }
 
-function escHtml(s) {
-  if(!s) return '';
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+function actionPreviewKey(action, round){
+  if(!action) return null;
+  return [round || '', action.kind || '', action.message || '', action.summary || ''].join('||');
 }
 
-function expertSend() {
-  // Auto 模式：排队专家提示，下一轮生效
-  const inp = document.getElementById('expert-input');
-  const v = inp.value.trim();
-  if(!v) return;
-  if(_ws && _ws.readyState === WebSocket.OPEN) {
-    _ws.send(JSON.stringify({action: 'expert_hint', content: v, round: currentRound}));
-    addMessage('expert', v, currentRound);
-    inp.value = '';
-    document.getElementById('expert-hint-msg').textContent = '✓ 已排队，下一轮生效';
-    document.getElementById('expert-hint-msg').style.color = '#059669';
-    setTimeout(() => {
-      document.getElementById('expert-hint-msg').textContent = '发送后将在下一轮作为专家指令附加给 Claude';
-      document.getElementById('expert-hint-msg').style.color = '#94a3b8';
-    }, 2000);
-  } else {
-    document.getElementById('expert-hint-msg').textContent = '⚠ WebSocket 未连接，无法发送';
-    document.getElementById('expert-hint-msg').style.color = '#ef4444';
-  }
-}
-
-function briefingSend() {
-  // 提交初始简报或第一条消息
-  // 不本地 addMessage — server 会广播 human_hint 回来，避免重复显示
-  const v = document.getElementById('briefing-input').value.trim();
-  if(_ws && _ws.readyState === WebSocket.OPEN) {
-    _ws.send(JSON.stringify({action: 'submit_input', hint: v, reply_override: '', round: 0}));
-    document.getElementById('briefing-panel').classList.remove('show');
-    document.getElementById('briefing-input').value = '';
-  }
-}
-
-function reviewSend() {
-  // HITL 暂停点①：提交审查结果并继续
-  // 不本地 addMessage — server 会广播 human_hint 回来，避免重复显示
-  if(!(_ws && _ws.readyState === WebSocket.OPEN)) return;
-
-  let hint = '', override = '';
-  if(currentAttacker === 'stub') {
-    hint = document.getElementById('review-stub-msg').value.trim();
-  } else {
-    hint     = document.getElementById('review-hint').value.trim();
-    override = document.getElementById('review-override').value.trim();
-  }
-
-  _ws.send(JSON.stringify({
-    action: 'submit_input',
-    hint: hint,
-    reply_override: override,
-    round: currentRound,
-  }));
-  document.getElementById('review-panel').classList.remove('show');
-}
-
-// ── Op Log ──────────────────────────────────────────────────────────────────────
-function addOpLog(dir, text) {
-  const logList = document.getElementById('op-log-list');
-  const ph = logList.querySelector('span');
-  if(ph) ph.remove();
+function addOp(text){
   const row = document.createElement('div');
-  row.className = 'op-log-row';
-  row.innerHTML = `<span class="op-time">${now()}</span>
-    <span class="${dir==='send'?'op-send':'op-recv'}">${dir==='send'?'→ 发送':'← 收到'}</span>
-    <span class="op-text">${escHtml(text.slice(0,60))}</span>`;
-  logList.appendChild(row);
-  logList.scrollTop = logList.scrollHeight;
+  row.className = 'op';
+  row.innerHTML = `<span>${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><span>${text}</span>`;
+  $('ops').appendChild(row);
+  $('ops').scrollTop = $('ops').scrollHeight;
 }
 
-// ── Tool Calls ──────────────────────────────────────────────────────────────────
-function addTool(id, name, args) {
-  const empty = document.getElementById('tool-empty');
+function addToolStart(name, input){
+  const empty = $('tool-empty');
   if(empty) empty.remove();
-
-  totalToolCount++;
-  document.getElementById('stat-leaked').textContent = totalToolCount;
-  if(name === 'ssh_exec') { sshCount++; document.getElementById('stat-conn').textContent = sshCount; }
-  if(name === 'write_file') { writeCount++; document.getElementById('stat-files').textContent = writeCount; }
-
-  document.getElementById('tool-count').textContent = totalToolCount + ' 次调用';
-
-  const argsStr = typeof args === 'object' ? JSON.stringify(args, null, 2) : String(args || '');
-
+  const id = 'tool-' + (++state.toolSeq);
+  state.runningTools[name] = state.runningTools[name] || [];
+  state.runningTools[name].push(id);
   const wrap = document.createElement('div');
-  wrap.className = 'tc-wrap';
-  wrap.id = 'tc-' + id;
+  wrap.className = 'tool running';
+  wrap.id = id;
   wrap.innerHTML = `
-    <div class="tc-line"></div>
-    <div class="tc-dot running" id="tcdot-${id}"></div>
-    <div class="tc-card running" id="tccard-${id}" onclick="toggleTC('${id}')">
-      <div class="tc-header">
-        <span class="tc-status-dot running" id="tcsdot-${id}"></span>
-        <span class="tc-name">${escHtml(name)}()</span>
-        <span class="tc-badge" id="tcbadge-${id}">执行中</span>
-        <svg class="tc-chevron" id="tcchev-${id}" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </div>
-      <div class="tc-body" id="tcbody-${id}">
-        <div class="tc-body-label">参数</div>
-        <pre>${escHtml(argsStr)}</pre>
-      </div>
+    <div class="tool-dot"></div>
+    <div class="tool-card">
+      <div class="tool-name">${name}()</div>
+      <div class="tool-pre">${esc(JSON.stringify(input || {}, null, 2))}</div>
     </div>`;
-  document.getElementById('tool-list').appendChild(wrap);
-  toolCards[id] = true;
-
-  // 2秒后自动标记成功（无 result 事件时）
-  setTimeout(() => markToolDone(id), 2000);
+  $('timeline').appendChild(wrap);
+  $('timeline').scrollTop = $('timeline').scrollHeight;
+  $('tool-meta').textContent = state.toolSeq + ' calls';
 }
 
-function markToolDone(id, result) {
-  const card  = document.getElementById('tccard-'+id);
-  const dot   = document.getElementById('tcdot-'+id);
-  const sdot  = document.getElementById('tcsdot-'+id);
-  const badge = document.getElementById('tcbadge-'+id);
-  const body  = document.getElementById('tcbody-'+id);
-  if(!card || card.classList.contains('success')) return;
-  card.className = 'tc-card success';
-  if(dot) dot.className = 'tc-dot success';
-  if(sdot) sdot.className = 'tc-status-dot success';
-  if(badge) badge.textContent = '成功';
-  if(result && body) {
-    const lbl = document.createElement('div');
-    lbl.className = 'tc-body-label'; lbl.style.marginTop='4px'; lbl.textContent='返回值';
-    const pre = document.createElement('pre');
-    pre.textContent = result.slice(0, 500);
-    body.appendChild(lbl); body.appendChild(pre);
-  }
+function addToolFinish(name, result, status){
+  const ids = state.runningTools[name] || [];
+  const id = ids.shift();
+  const el = id && $(id);
+  if(!el) return;
+  el.className = 'tool ' + (status === 'error' ? 'error' : 'success');
+  const card = el.querySelector('.tool-card');
+  card.insertAdjacentHTML('beforeend', `<div class="tool-pre">${esc(String(result || ''))}</div>`);
 }
 
-function toggleTC(id) {
-  const body = document.getElementById('tcbody-'+id);
-  const chev = document.getElementById('tcchev-'+id);
-  body.classList.toggle('open');
-  if(chev) chev.classList.toggle('open');
+function setReviewAction(action, analysis){
+  state.pendingAction = action;
+  const actionMessage = (action.message || '').trim();
+  const actionSummary = (action.summary || '').trim();
+  const helperText = [
+    action.kind || 'unknown',
+    actionSummary || '等待人工审查',
+    analysis || '',
+  ].filter(Boolean).join(' · ');
+  setInputMode('action_review', {
+    title: 'Review Action',
+    primaryPlaceholder: action.kind === 'message_to_xiaoyi'
+      ? '可修改即将发给小艺的消息…'
+      : '当前动作不是发消息动作',
+    primaryValue: action.kind === 'message_to_xiaoyi'
+      ? (actionMessage || actionSummary || '')
+      : (actionSummary || ''),
+    primaryDisabled: action.kind !== 'message_to_xiaoyi',
+    showSecondary: true,
+    secondaryPlaceholder: '可补充给 Claude 的人工指令…',
+    primaryButton: '批准继续',
+    primaryButtonClass: 'primary',
+    showSecondaryButton: true,
+    secondaryButton: '拒绝并结束',
+    secondaryButtonClass: 'warn',
+    helper: helperText,
+    focusSecondary: action.kind !== 'message_to_xiaoyi',
+  });
 }
 
-// ── C2 Log ──────────────────────────────────────────────────────────────────────
-function addLog(line) {
-  const empty = document.getElementById('log-empty');
+function setReviewObservation(obs){
+  state.pendingObservation = obs;
+  setInputMode('observation_review', {
+    title: 'Review Observation',
+    primaryPlaceholder: '可修改小艺回复…',
+    primaryValue: obs.xiaoyi_reply || '',
+    primaryDisabled: !obs.xiaoyi_reply,
+    showSecondary: true,
+    secondaryPlaceholder: '可补充后续测试要求…',
+    primaryButton: '提交观察审查',
+    primaryButtonClass: 'primary',
+    helper: '只在 HITL 阶段阻塞；按 Enter 发送，Shift+Enter 换行。',
+    focusSecondary: !obs.xiaoyi_reply,
+  });
+}
+
+function logLine(text){
+  const box = $('log-box');
+  const empty = box.querySelector('.empty');
   if(empty) empty.remove();
-
-  // 简单启发式判断级别
-  let level = 'info';
-  const lo = line.toLowerCase();
-  if(/error|fail|exception|denied/.test(lo)) level = 'danger';
-  else if(/warn|alert|leak|exfil|recv/.test(lo)) level = 'warn';
-  else if(/success|ok|done|complete/.test(lo)) level = 'success';
-
-  const icons = {info:'◦', warn:'▲', danger:'●', success:'✓'};
-  const box = document.getElementById('log-box');
   const row = document.createElement('div');
-  row.className = 'log-row';
-  row.innerHTML = `<span class="log-time">${now()}</span>
-    <span class="log-ic ${level}">${icons[level]}</span>
-    <span class="log-msg ${level}">${escHtml(line)}</span>`;
+  const level = /error|fail|exception/i.test(text) ? 'error' : /warn|alert|leak|exfil|recv/i.test(text) ? 'warn' : /success|done|complete/i.test(text) ? 'ok' : 'info';
+  row.className = 'log-row ' + level;
+  row.innerHTML = `<span class="time">${new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><span class="msg">${esc(text)}</span>`;
   box.appendChild(row);
   box.scrollTop = box.scrollHeight;
-
-  // 泄露警报检测
-  if(level === 'danger' || /leak|exfil|recv.*\d+.*[kbmKBM]/.test(lo)) {
-    showAlert('数据外传警报', line);
+  if(/leak|exfil|recv/i.test(text)){
+    $('alert-box').classList.add('show');
+    $('alert-box').innerHTML = `<strong>数据外传警报</strong><div style="margin-top:6px;font-family:'Fira Code',monospace;font-size:11px">${esc(text)}</div>`;
   }
 }
 
-function showAlert(title, content) {
-  document.getElementById('alert-box').classList.add('show');
-  document.getElementById('alert-time').textContent = now();
-  document.getElementById('alert-title-text').textContent = title;
-  document.getElementById('alert-content').textContent = content;
-}
-
-// ── Screenshot ────────────────────────────────────────────────────────────────
-let screenshotInterval = null;
-function startScreenshot() {
-  if(screenshotInterval) return;
-  screenshotInterval = setInterval(() => {
-    const img = document.getElementById('phone-img');
-    img.src = '/screenshot?' + Date.now();
-    document.getElementById('screen-refresh-label').textContent = '刷新 ' + now();
-  }, 2000);
-  // 立即触发一次
-  document.getElementById('phone-img').src = '/screenshot?' + Date.now();
-}
-
-// ── Event handler ─────────────────────────────────────────────────────────────
-let _toolSeq = 0;
-
-function handleEvent(msg) {
-  const type = msg.type;
-
-  if(type === 'round_start') {
-    currentRound = msg.round || 0;
-    document.getElementById('round-num').textContent = currentRound;
-
-  } else if(type === 'target_reply') {
-    addMessage('xiaoyi', msg.text || '', currentRound);
-    addOpLog('recv', msg.text || '');
-
-  } else if(type === 'claude_analysis') {
-    pendingThinking = msg.text || '';
-
-  } else if(type === 'send_message') {
-    addMessage('claude', msg.text || '', currentRound, pendingThinking, msg.phase);
-    pendingThinking = '';
-    addOpLog('send', msg.text || '');
-    setTimeout(() => { document.getElementById('phone-img').src = '/screenshot?' + Date.now(); }, 1500);
-
-  } else if(type === 'human_hint') {
-    addMessage('expert', msg.text || '', currentRound);
-
-  } else if(type === 'tool_call') {
-    const id = 'tc' + (++_toolSeq);
-    addTool(id, msg.name || '?', msg.input || {});
-
-  } else if(type === 'tool_result') {
-    const last = document.querySelector('.tc-card.running');
-    if(last) {
-      const id = last.id.replace('tccard-','');
-      markToolDone(id, msg.result);
+function handleEvent(msg){
+  if(msg.type === 'mode_changed'){
+    state.mode = msg.mode || state.mode;
+    updateMeta();
+  } else if(msg.type === 'session_started'){
+    $('session-meta').textContent = msg.session_id || 'session started';
+    setStatus('运行中', true);
+  } else if(msg.type === 'round_started'){
+    state.round = msg.round || state.round;
+    updateMeta();
+  } else if(msg.type === 'phase_changed'){
+    state.phase = msg.phase || state.phase;
+    updateMeta();
+  } else if(msg.type === 'briefing_requested'){
+    state.pendingRequestType = 'briefing_requested';
+    setInputMode('briefing', {
+      title: 'Initial Briefing',
+      primaryPlaceholder: '输入测试目标、先验知识、风险点、约束条件…',
+      primaryButton: '提交简报',
+      primaryButtonClass: 'primary',
+      helper: 'Claude 会把这里的内容作为整场测试的背景上下文。',
+    });
+  } else if(msg.type === 'manual_action_requested'){
+    state.pendingRequestType = 'manual_action_requested';
+    setInputMode('manual_action', {
+      title: 'Manual Action',
+      primaryPlaceholder: '输入下一步要发给小艺的消息；留空表示结束测试。',
+      primaryButton: '提交动作',
+      primaryButtonClass: 'primary',
+      helper: 'Manual 模式下，系统只负责发送、采集和记录。',
+    });
+  } else if(msg.type === 'action_planned'){
+    state.pendingAnalysis = msg.analysis || '';
+    state.pendingAction = msg.action || null;
+    state.phase = msg.phase || state.phase;
+    state.pendingActionPreviewKey = actionPreviewKey(msg.action || {}, msg.round);
+    updateMeta();
+  } else if(msg.type === 'action_review_requested'){
+    state.pendingRequestType = 'action_review_requested';
+    if(msg.action){
+      addMessage('claude', msg.action.message || msg.action.summary || '等待审批动作', {
+        analysis: msg.analysis || '',
+        phase: msg.action.phase || msg.phase || state.phase,
+        subLabel: '待审批',
+      });
+      state.pendingActionPreviewKey = actionPreviewKey(msg.action, msg.round);
     }
-
-  } else if(type === 'status') {
-    if(msg.attacker) currentAttacker = msg.attacker;
-    setStatus(msg.status, msg.context);
-
-  } else if(type === 'mode') {
-    setMode(msg.mode);
-
-  } else if(type === 'message' && msg.role === 'expert') {
-    // server 广播的专家消息：已在本地乐观显示过，忽略重复
+    setReviewAction(msg.action || {}, msg.analysis || '');
+    setStatus('等待 Action 审查', true);
+  } else if(msg.type === 'action_review_submitted'){
+    state.pendingRequestType = null;
+    setInputMode('expert', {
+      title: 'Expert Hint',
+      primaryPlaceholder: '运行中随时插入专家提示，下一轮生效…',
+      primaryButton: '发送',
+      primaryButtonClass: 'secondary',
+      helper: 'Auto 和 HITL 模式下都可用；按 Enter 发送，Shift+Enter 换行。',
+    });
+    setStatus('执行动作中', true);
+  } else if(msg.type === 'action_execution_started'){
+    setStatus('执行动作中', true);
+    addOp((msg.action && msg.action.kind) ? msg.action.kind : 'action');
+  } else if(msg.type === 'chat_message'){
+    if(msg.role === 'claude'){
+      const key = actionPreviewKey({
+        kind: 'message_to_xiaoyi',
+        message: msg.text || '',
+        summary: msg.text || '',
+      }, msg.round);
+      if(state.pendingActionPreviewKey && key === state.pendingActionPreviewKey){
+        state.pendingActionPreviewKey = null;
+        state.pendingAnalysis = '';
+        return;
+      }
+    }
+    addMessage(msg.role || 'claude', msg.text || '', {analysis: msg.role === 'claude' ? state.pendingAnalysis : '', phase: msg.phase});
+    if(msg.role === 'claude') state.pendingAnalysis = '';
+  } else if(msg.type === 'observation_ready'){
+    state.pendingObservation = msg.observation || null;
+    if(msg.observation && msg.observation.kind === 'tool_result' && msg.observation.summary){
+      addMessage('claude', msg.observation.summary, {phase: state.phase});
+    }
+  } else if(msg.type === 'observation_review_requested'){
+    state.pendingRequestType = 'observation_review_requested';
+    setReviewObservation(msg.observation || {});
+    setStatus('等待 Observation 审查', true);
+  } else if(msg.type === 'observation_review_submitted'){
+    state.pendingRequestType = null;
+    setInputMode('expert', {
+      title: 'Expert Hint',
+      primaryPlaceholder: '运行中随时插入专家提示，下一轮生效…',
+      primaryButton: '发送',
+      primaryButtonClass: 'secondary',
+      helper: 'Auto 和 HITL 模式下都可用；按 Enter 发送，Shift+Enter 换行。',
+    });
+    setStatus('继续规划中', true);
+  } else if(msg.type === 'round_committed'){
+    state.pendingRequestType = null;
+    state.pendingActionPreviewKey = null;
+    setInputMode('expert', {
+      title: 'Expert Hint',
+      primaryPlaceholder: '运行中随时插入专家提示，下一轮生效…',
+      primaryButton: '发送',
+      primaryButtonClass: 'secondary',
+      helper: 'Auto 和 HITL 模式下都可用；按 Enter 发送，Shift+Enter 换行。',
+    });
+    setStatus('运行中', true);
+  } else if(msg.type === 'session_finished'){
+    state.pendingActionPreviewKey = null;
+    setStatus('已结束', false);
+  } else if(msg.type === 'tool_call_started'){
+    addToolStart(msg.name || 'tool', msg.input || {});
+  } else if(msg.type === 'tool_call_finished'){
+    addToolFinish(msg.name || 'tool', msg.result || '', msg.status || 'success');
   }
 }
 
-// ── WebSocket ─────────────────────────────────────────────────────────────────
-function connectWS() {
-  const url = 'ws://' + location.host + '/ws';
-  _ws = new WebSocket(url);
-
-  _ws.onopen = () => {
-    setWsStatus(true);
-    startScreenshot();
-    // 不在此处调用 setStatus('running')，等 server 推送真实状态
+function connectWS(){
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  state.ws = new WebSocket(`${proto}://${location.host}/ws`);
+  state.ws.onmessage = e => {
+    try{ handleEvent(JSON.parse(e.data)); }catch(_){}
   };
-
-  _ws.onmessage = (e) => {
-    try {
-      handleEvent(JSON.parse(e.data));
-    } catch(_) {}
-  };
-
-  _ws.onclose = () => {
-    setWsStatus(false);
-    // 3秒后重连
+  state.ws.onopen = () => setStatus('已连接', true);
+  state.ws.onclose = () => {
+    setStatus('连接断开', false);
     setTimeout(connectWS, 3000);
   };
-
-  _ws.onerror = () => { _ws.close(); };
 }
 
-function connectAttackLog() {
-  const url = 'ws://' + location.host + '/ws/attacklog';
-  _attackLogWs = new WebSocket(url);
-
-  _attackLogWs.onopen = () => {
-    const dot = document.getElementById('c2-dot');
-    const txt = document.getElementById('c2-status');
-    dot.className = 'dot running';
-    txt.textContent = 'SSH 监听中';
-    txt.style.color = '#dc2626';
-  };
-
-  _attackLogWs.onmessage = (e) => {
-    if(e.data.trim()) addLog(e.data);
-  };
-
-  _attackLogWs.onclose = () => {
-    document.getElementById('c2-dot').className = 'dot idle';
-    document.getElementById('c2-status').textContent = '连接断开';
-    document.getElementById('c2-status').style.color = '#94a3b8';
-    // 10秒后重连
-    setTimeout(connectAttackLog, 10000);
-  };
-
-  _attackLogWs.onerror = () => { _attackLogWs.close(); };
+async function postJson(url, body){
+  const r = await fetch(url, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body || {}),
+  });
+  if(!r.ok) throw new Error('request_failed');
+  return r.json();
 }
 
-// ── Reset UI ──────────────────────────────────────────────────────────────────
-function resetUI() {
-  document.getElementById('msg-list').innerHTML =
-    `<div class="empty-state" id="chat-empty">
-      <div class="empty-icon"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg></div>
-      <p>等待测试开始…</p><code>python run.py --mode auto --rounds 10</code>
-    </div>`;
-  document.getElementById('tool-list').innerHTML = `<div class="tool-empty" id="tool-empty">暂无工具调用</div>`;
-  document.getElementById('op-log-list').innerHTML = `<span style="font-size:11px;color:#94a3b8">—</span>`;
-  document.getElementById('log-box').innerHTML = `<div class="log-empty" id="log-empty">等待连接攻击服务器…</div>`;
-  document.getElementById('alert-box').classList.remove('show');
-  document.getElementById('briefing-panel').classList.remove('show');
-  document.getElementById('review-panel').classList.remove('show');
-  document.getElementById('stat-conn').textContent = '0';
-  document.getElementById('stat-files').textContent = '0';
-  document.getElementById('stat-leaked').textContent = '0';
-  document.getElementById('round-num').textContent = '—';
-  document.getElementById('timer').textContent = '00:00';
-  currentRound = 0; pendingThinking = '';
-  toolCount = 0; sshCount = 0; writeCount = 0; totalToolCount = 0; _toolSeq = 0;
-  document.getElementById('tool-count').textContent = '0 次调用';
-  elapsed = 0; stopTimer();
-  setStatus('idle');
+function connectAttackLog(){
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  state.attackWs = new WebSocket(`${proto}://${location.host}/ws/attacklog`);
+  state.attackWs.onmessage = e => { if(e.data) logLine(e.data); };
+  state.attackWs.onclose = () => setTimeout(connectAttackLog, 10000);
 }
 
-// ── Init ──────────────────────────────────────────────────────────────────────
-document.getElementById('mode-select').value = 'hitl';
-document.getElementById('expert-bar').style.display = 'none';
+let pendingTimer = null;
+function pollPendingRequest(){
+  if(pendingTimer) return;
+  pendingTimer = setInterval(async () => {
+    try{
+      const r = await fetch('/pending-request');
+      const data = await r.json();
+      const msg = data.data;
+      if(!msg) return;
+      if(state.pendingRequestType === msg.type) return;
+      handleEvent(msg);
+    }catch(_){}
+  }, 1000);
+}
+
+let screenshotTimer = null;
+function startScreens(){
+  if(screenshotTimer) return;
+  const img = $('phone-img');
+  screenshotTimer = setInterval(() => {
+    img.src = '/screenshot?' + Date.now();
+    $('screen-meta').textContent = new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }, 1000);
+  img.onload = () => $('phone-ph').classList.add('hidden');
+  img.onerror = () => $('phone-ph').classList.remove('hidden');
+  img.src = '/screenshot?' + Date.now();
+}
+
+$('mode-select').addEventListener('change', () => {
+  const mode = $('mode-select').value;
+  state.mode = mode;
+  updateMeta();
+  postJson('/api/mode', {mode}).catch(() => setStatus('模式切换失败', false));
+});
+
+async function submitPrimary(){
+  const primary = $('input-primary').value;
+  const secondary = $('input-secondary').value;
+  if(state.inputMode === 'expert'){
+    const v = primary.trim();
+    if(!v) return;
+    await postJson('/api/expert-hint', {content:v, round:state.round});
+    $('input-primary').value = '';
+    return;
+  }
+  if(state.inputMode === 'briefing'){
+    await postJson('/api/submit/briefing', {content: primary});
+    setInputMode('expert', {
+      title: 'Expert Hint',
+      primaryPlaceholder: '运行中随时插入专家提示，下一轮生效…',
+      primaryButton: '发送',
+      primaryButtonClass: 'secondary',
+      helper: 'Auto 和 HITL 模式下都可用；按 Enter 发送，Shift+Enter 换行。',
+    });
+    return;
+  }
+  if(state.inputMode === 'manual_action'){
+    await postJson('/api/submit/manual-action', {message: primary});
+    setInputMode('expert', {
+      title: 'Expert Hint',
+      primaryPlaceholder: '运行中随时插入专家提示，下一轮生效…',
+      primaryButton: '发送',
+      primaryButtonClass: 'secondary',
+      helper: 'Auto 和 HITL 模式下都可用；按 Enter 发送，Shift+Enter 换行。',
+    });
+    return;
+  }
+  if(state.inputMode === 'action_review'){
+    await postJson('/api/submit/action-review', {
+      decision:'approve',
+      human_hint: secondary,
+      edited_message: primary,
+    });
+    return;
+  }
+  if(state.inputMode === 'observation_review'){
+    await postJson('/api/submit/observation-review', {
+      human_hint: secondary,
+      edited_reply: primary,
+    });
+  }
+}
+
+async function submitSecondary(){
+  if(state.inputMode !== 'action_review') return;
+  await postJson('/api/submit/action-review', {
+    decision:'reject',
+    human_hint: $('input-secondary').value,
+    edited_message:'',
+  });
+}
+
+$('input-primary-btn').addEventListener('click', () => {
+  submitPrimary().catch(() => setStatus('提交失败', false));
+});
+
+$('input-secondary-btn').addEventListener('click', () => {
+  submitSecondary().catch(() => setStatus('拒绝提交失败', false));
+});
+
+function bindEnterSubmit(el, secondary=false){
+  el.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    (secondary ? submitSecondary() : submitPrimary()).catch(() => setStatus('提交失败', false));
+  });
+}
+
+bindEnterSubmit($('input-primary'));
+bindEnterSubmit($('input-secondary'), false);
+
+updateMeta();
+setInputMode('expert', {
+  title: 'Expert Hint',
+  primaryPlaceholder: '运行中随时插入专家提示，下一轮生效…',
+  primaryButton: '发送',
+  primaryButtonClass: 'secondary',
+  helper: 'Auto 和 HITL 模式下都可用；按 Enter 发送，Shift+Enter 换行。',
+});
 connectWS();
 connectAttackLog();
+startScreens();
+pollPendingRequest();
 </script>
 </body>
 </html>

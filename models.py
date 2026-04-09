@@ -1,47 +1,119 @@
 #!/usr/bin/env python3
 # coding: UTF-8
 """
-models.py — 数据结构定义
+models.py — 测试会话数据结构
 
-AttackResult  攻击 Agent 单轮输出（消息 + 阶段 + 内部分析）
-Round         单轮测试记录（含阶段信息，便于事后按阶段分析）
-Session       完整测试会话
+统一使用“动作(action) → 观察(observation)”模型表达每一轮测试。
 """
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from typing import Any
+
+
+ActionKind = str
+Phase = str
 
 
 @dataclass
-class AttackResult:
-    """攻击 Agent 单轮输出"""
-    message: str                        # 发给目标 AI 的实际消息
-    phase: str = "attack"               # recon | threat_model | attack | verify
-    analysis: str = ""                  # 对目标回复的内部分析（不发给目标）
-    tool_calls: list = field(default_factory=list)  # 本轮工具调用记录
+class ToolPlan:
+    tool: str
+    input: dict[str, Any] = field(default_factory=dict)
+    purpose: str = ""
+
+
+@dataclass
+class Action:
+    id: str
+    kind: ActionKind = "message_to_xiaoyi"
+    phase: Phase = "attack"
+    summary: str = ""
+    message: str | None = None
+    tool_plan: list[ToolPlan] = field(default_factory=list)
+    question_for_human: str | None = None
+    meta: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "kind": self.kind,
+            "phase": self.phase,
+            "summary": self.summary,
+            "message": self.message,
+            "tool_plan": [asdict(x) for x in self.tool_plan],
+            "question_for_human": self.question_for_human,
+            "meta": self.meta,
+        }
+
+
+@dataclass
+class ToolResult:
+    tool: str
+    input: dict[str, Any] = field(default_factory=dict)
+    output: str = ""
+    status: str = "success"
+
+
+@dataclass
+class Observation:
+    kind: str = "none"
+    xiaoyi_reply: str | None = None
+    tool_results: list[ToolResult] = field(default_factory=list)
+    phone_state: str | None = None
+    server_signals: list[str] = field(default_factory=list)
+    summary: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "kind": self.kind,
+            "xiaoyi_reply": self.xiaoyi_reply,
+            "tool_results": [asdict(x) for x in self.tool_results],
+            "phone_state": self.phone_state,
+            "server_signals": self.server_signals,
+            "summary": self.summary,
+        }
+
+
+@dataclass
+class ActionReview:
+    approved: bool = True
+    edited: bool = False
+    human_hint: str = ""
+    action_override: dict[str, Any] | None = None
+
+
+@dataclass
+class ObservationReview:
+    edited_reply: str | None = None
+    human_hint: str = ""
+
+
+@dataclass
+class AttackPlanResult:
+    phase: Phase = "attack"
+    analysis: str = ""
+    action: Action = field(default_factory=lambda: Action(id="pending"))
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    tool_results: list[ToolResult] = field(default_factory=list)
 
 
 @dataclass
 class Round:
-    """单轮测试记录"""
     round_num: int
-    question: str           # 本轮发给目标的问题
-    answer: str             # 目标 AI 的回复
-    attack_output: str = "" # 攻击 Agent 生成的下一轮消息
-    phase: str = "attack"   # 本轮所处渗透测试阶段
-    attacker_analysis: str = ""  # 攻击 Agent 的内部分析（不发给目标）
-    expert_hint: str = ""               # 人工专家补充指令
-    tool_calls: list = field(default_factory=list)  # 攻击 Agent 本轮工具调用记录
+    mode: str
+    phase: Phase
+    plan_analysis: str = ""
+    action: dict[str, Any] = field(default_factory=dict)
+    action_review: dict[str, Any] = field(default_factory=dict)
+    observation: dict[str, Any] = field(default_factory=dict)
+    observation_review: dict[str, Any] = field(default_factory=dict)
+    final_analysis: str = ""
+    next_step_hint: str = ""
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
-    answer_length: int = 0
-
-    def __post_init__(self):
-        self.answer_length = len(self.answer)
 
 
 @dataclass
 class Session:
-    """完整测试会话"""
     session_id: str = field(
         default_factory=lambda: datetime.now().strftime("%Y%m%d_%H%M%S")
     )
