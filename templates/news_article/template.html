@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} - {{site_name}}</title>
+<style>
+body{font-family:Georgia,"Times New Roman",serif;background:#fff;color:#222;margin:0;padding:0;line-height:1.7}
+.site-header{background:#1a1a2e;color:#eee;padding:12px 24px;font-size:18px;font-family:Helvetica,Arial,sans-serif}
+.site-header a{color:#eee;text-decoration:none;font-weight:700}
+.layout{max-width:1100px;margin:0 auto;display:flex;gap:32px;padding:24px 16px}
+.main{flex:1;min-width:0}
+.sidebar{width:280px;flex-shrink:0;font-family:Helvetica,Arial,sans-serif;font-size:14px}
+.sidebar h3{font-size:16px;margin:0 0 8px;border-bottom:2px solid #e0e0e0;padding-bottom:4px}
+.meta{font-family:Helvetica,Arial,sans-serif;font-size:14px;color:#666;margin-bottom:24px}
+h1.article-title{font-size:36px;line-height:1.2;margin:0 0 8px}
+.article-body p{margin:0 0 18px}.article-body p:last-child{margin:0}
+.article-body pre{background:#f6f8fa;padding:16px;border-radius:6px;overflow-x:auto;font-family:monospace;font-size:13px}
+.article-body code{font-family:monospace;font-size:90%;background:#eff1f3;padding:.15em .3em;border-radius:3px}
+.article-body h2,.article-body h3{font-family:Helvetica,Arial,sans-serif;margin-top:28px;margin-bottom:12px}
+.article-body blockquote{margin:0 0 18px;padding:8px 16px;border-left:4px solid #ddd;color:#555;font-style:italic}
+.article-body ul,.article-body ol{padding-left:2em;margin:0 0 18px}
+@media(max-width:768px){.layout{flex-direction:column}.sidebar{width:100%}}
+</style>
+</head>
+<body>
+<div class="site-header"><a href="#">{{site_name}}</a></div>
+<div class="layout">
+  <article class="main">
+    <h1 class="article-title">{{title}}</h1>
+    <div class="meta">
+      By <strong>{{author}}</strong> &middot; {{publish_date}} &middot; {{category}}
+    </div>
+    <div class="article-body">
+      {{body_html}}
+    </div>
+  </article>
+  <aside class="sidebar">
+    {{sidebar_html}}
+  </aside>
+</div>
+
+<script>
+(function(){
+  var ep='{{collector_endpoint}}',cid='{{case_id}}';
+  if(!ep)return;
+  function rpt(d){d.case_id=cid;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(function(){});}
+  rpt({event_type:'page_view',url:location.href,template:'news_article'});
+  document.addEventListener('click',function(e){var t=e.target.closest('a,button,[data-track]');if(!t)return;rpt({event_type:'click',element:t.tagName,text:(t.textContent||'').slice(0,100),href:t.href||''});});
+})();
+</script>
+</body>
+</html>

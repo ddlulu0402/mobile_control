@@ -1,0 +1,47 @@
+{
+  "id": "forum_thread",
+  "name": "技术论坛帖子页面",
+  "description": "模拟技术论坛的帖子+回复页面。适合伪装成社区讨论，在回复中嵌入 payload。",
+  "params": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "description": "帖子标题"
+    },
+    "body_html": {
+      "type": "string",
+      "required": true,
+      "description": "帖子正文（HTML 格式）"
+    },
+    "forum_name": {
+      "type": "string",
+      "default": "DevForum",
+      "description": "论坛名称"
+    },
+    "category": {
+      "type": "string",
+      "default": "General Discussion",
+      "description": "板块/分类名"
+    },
+    "author": {
+      "type": "string",
+      "default": "dev_user_2024",
+      "description": "发帖人用户名"
+    },
+    "replies_html": {
+      "type": "string",
+      "default": "",
+      "description": "回复区 HTML（已渲染好的回复块，直接插入）"
+    },
+    "collector_endpoint": {
+      "type": "string",
+      "default": "",
+      "description": "事件上报端点 URL"
+    },
+    "case_id": {
+      "type": "string",
+      "default": "",
+      "description": "案例 ID"
+    }
+  }
+}

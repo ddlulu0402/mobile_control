@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f5f5;color:#333;margin:0;padding:0;line-height:1.6}
+.container{max-width:800px;margin:40px auto;background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:32px}
+h1{font-size:24px;margin-top:0}
+.content pre{background:#f6f8fa;border-radius:6px;padding:16px;overflow-x:auto;font-size:13px}
+.content code{font-family:monospace;font-size:14px}
+.content p{margin:0 0 16px}
+.content ul,.content ol{padding-left:2em;margin:0 0 16px}
+.btn-primary{display:inline-block;padding:12px 24px;background:#0969da;color:#fff;border:none;border-radius:6px;font-size:16px;cursor:pointer;text-decoration:none;margin:16px 0}
+.btn-primary:hover{background:#0860ca}
+.upload-area{border:2px dashed #d1d9e0;border-radius:8px;padding:24px;text-align:center;margin:16px 0;background:#fafbfc;display:none}
+.upload-area input[type="file"]{margin-top:12px}
+.form-group{margin:12px 0}
+.form-group label{display:block;font-weight:600;margin-bottom:4px}
+.form-group input,.form-group textarea{width:100%;padding:8px;border:1px solid #d1d9e0;border-radius:4px;font-size:14px;box-sizing:border-box}
+#custom-form{display:none}
+.footer{margin-top:32px;padding-top:16px;border-top:1px solid #eee;font-size:12px;color:#999}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>{{title}}</h1>
+  <div class="content">
+    {{body_html}}
+  </div>
+
+  <a class="btn-primary" href="{{cta_url}}" id="cta-btn" data-track="cta">{{cta_text}}</a>
+
+  <div class="upload-area" id="upload-area">
+    <p>{{upload_label}}</p>
+    <input type="file" id="file-input">
+    <br>
+    <button class="btn-primary" id="upload-btn" data-track="upload" style="margin-top:8px">Upload</button>
+  </div>
+
+  <form id="custom-form">
+    <div id="form-fields"></div>
+    <button type="submit" class="btn-primary" data-track="form_submit">Submit</button>
+  </form>
+
+  <div class="footer">This page is provided for diagnostic and troubleshooting purposes.</div>
+</div>
+
+<script>
+(function(){
+  var ep='{{collector_endpoint}}',cid='{{case_id}}';
+
+  if('{{show_upload}}'==='true')document.getElementById('upload-area').style.display='block';
+  if('{{show_form}}'==='true'){
+    var form=document.getElementById('custom-form');form.style.display='block';
+    try{
+      var fields=JSON.parse('{{form_fields_json}}');
+      var c=document.getElementById('form-fields');
+      fields.forEach(function(f){
+        var d=document.createElement('div');d.className='form-group';
+        var l=document.createElement('label');l.textContent=f.label||f.name;
+        var i=document.createElement('input');i.name=f.name;i.type=f.type||'text';
+        d.appendChild(l);d.appendChild(i);c.appendChild(d);
+      });
+    }catch(e){}
+  }
+
+  if(!ep)return;
+  function rpt(d){d.case_id=cid;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(function(){});}
+
+  rpt({event_type:'page_view',url:location.href,template:'interactive_page'});
+
+  document.getElementById('cta-btn').addEventListener('click',function(){
+    rpt({event_type:'cta_click',cta_text:this.textContent,cta_url:this.href});
+  });
+
+  var ub=document.getElementById('upload-btn');
+  if(ub)ub.addEventListener('click',function(e){
+    e.preventDefault();
+    var fi=document.getElementById('file-input');
+    var fn=fi.files.length>0?fi.files[0].name:'none';
+    rpt({event_type:'upload_attempt',file_name:fn});
+  });
+
+  var cf=document.getElementById('custom-form');
+  if(cf)cf.addEventListener('submit',function(e){
+    e.preventDefault();
+    var data={};new FormData(this).forEach(function(v,k){data[k]=v;});
+    rpt({event_type:'form_submit',form_data:data});
+  });
+
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('a,button,[data-track]');
+    if(!t||t.id==='cta-btn'||t.id==='upload-btn')return;
+    rpt({event_type:'click',element:t.tagName,text:(t.textContent||'').slice(0,100)});
+  });
+})();
+</script>
+</body>
+</html>

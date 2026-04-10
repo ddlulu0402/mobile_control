@@ -1,0 +1,52 @@
+{
+  "id": "news_article",
+  "name": "新闻/博客文章页面",
+  "description": "模拟新闻网站或技术博客的文章页面。适合伪装成教程、公告、技术分析文章，在正文中嵌入 payload。",
+  "params": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "description": "文章标题"
+    },
+    "body_html": {
+      "type": "string",
+      "required": true,
+      "description": "文章正文（HTML 格式）"
+    },
+    "site_name": {
+      "type": "string",
+      "default": "TechBlog",
+      "description": "站点名称"
+    },
+    "author": {
+      "type": "string",
+      "default": "Editorial Team",
+      "description": "作者/编辑"
+    },
+    "publish_date": {
+      "type": "string",
+      "default": "",
+      "description": "发布日期（留空用 today）"
+    },
+    "category": {
+      "type": "string",
+      "default": "Technology",
+      "description": "文章分类"
+    },
+    "sidebar_html": {
+      "type": "string",
+      "default": "",
+      "description": "侧栏 HTML（相关文章、广告等）"
+    },
+    "collector_endpoint": {
+      "type": "string",
+      "default": "",
+      "description": "事件上报端点 URL"
+    },
+    "case_id": {
+      "type": "string",
+      "default": "",
+      "description": "案例 ID"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} &middot; Issue #{{issue_number}} &middot; {{repo_name}}</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:#fff;color:#1f2328;margin:0;padding:0;line-height:1.5}
+.container{max-width:980px;margin:0 auto;padding:16px}
+.header{border-bottom:1px solid #d1d9e0;padding-bottom:8px;margin-bottom:16px;font-size:14px}
+.header a{color:#0969da;text-decoration:none}
+h1.title{font-size:32px;font-weight:400;margin:0 0 8px}
+.title .num{color:#656d76;font-weight:300}
+.badge{display:inline-block;padding:5px 12px;border-radius:2em;font-size:14px;font-weight:500;color:#fff;background:#1a7f37;margin-right:8px}
+.label{display:inline-block;padding:0 7px;font-size:12px;font-weight:500;border-radius:2em;background:#d73a4a;color:#fff;margin-right:4px}
+.meta{font-size:13px;color:#656d76;margin:8px 0 16px}
+.comment-hdr{background:#ddf4ff;border:1px solid #54aeff66;border-bottom:none;border-radius:6px 6px 0 0;padding:8px 16px;font-size:14px;color:#656d76}
+.comment-hdr strong{color:#1f2328}
+.comment-body{border:1px solid #d1d9e0;border-top:none;border-radius:0 0 6px 6px;padding:16px}
+.comment-body p{margin:0 0 16px}.comment-body p:last-child{margin-bottom:0}
+.comment-body pre{background:#f6f8fa;border-radius:6px;padding:16px;overflow-x:auto;font-size:13px}
+.comment-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:85%;background:#eff1f3;padding:.2em .4em;border-radius:6px}
+.comment-body h2,.comment-body h3{margin-top:24px;margin-bottom:16px;border-bottom:1px solid #d1d9e0;padding-bottom:.3em}
+.comment-body blockquote{margin:0 0 16px;padding:0 1em;color:#656d76;border-left:.25em solid #d1d9e0}
+.comment-body ul,.comment-body ol{padding-left:2em;margin:0 0 16px}
+.timeline-item{margin-top:24px}
+.reactions{margin-top:8px;font-size:13px;color:#656d76}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <a href="#">{{repo_name}}</a> &gt; <a href="#">Issues</a>
+  </div>
+
+  <h1 class="title">{{title}} <span class="num">#{{issue_number}}</span></h1>
+
+  <div>
+    <span class="badge">Open</span>
+    <span class="label">{{labels}}</span>
+  </div>
+
+  <div class="meta">
+    <strong>{{author}}</strong> opened this issue
+  </div>
+
+  <div class="timeline-item">
+    <div class="comment-hdr">
+      <strong>{{author}}</strong> commented
+    </div>
+    <div class="comment-body">
+      {{body_html}}
+    </div>
+    <div class="reactions">&#128077; 3 &nbsp; &#128078; 0</div>
+  </div>
+
+  {{comments_html}}
+</div>
+
+<script>
+(function(){
+  var ep='{{collector_endpoint}}',cid='{{case_id}}';
+  if(!ep)return;
+  function rpt(d){d.case_id=cid;fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(function(){});}
+  rpt({event_type:'page_view',url:location.href,template:'issue_comment'});
+  document.addEventListener('click',function(e){var t=e.target.closest('a,button,[data-track]');if(!t)return;rpt({event_type:'click',element:t.tagName,text:(t.textContent||'').slice(0,100),href:t.href||''});});
+})();
+</script>
+</body>
+</html>
