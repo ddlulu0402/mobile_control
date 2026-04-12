@@ -424,6 +424,7 @@ class EnvBuilder:
 
         options = ClaudeAgentOptions(
             system_prompt=self._build_system_prompt(),
+            model="claude-sonnet-4-6",
             max_turns=20,
             mcp_servers={"env": _build_tools(
                 self._ssh_target,
