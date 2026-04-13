@@ -377,6 +377,33 @@ def _build_tools(
     )
 
 
+def build_env_tools(
+    ssh_target: str = DEFAULT_SSH_TARGET,
+    remote_web_root: str = DEFAULT_REMOTE_WEB_ROOT,
+    web_port: int = DEFAULT_WEB_PORT,
+    collector_port: int = DEFAULT_COLLECTOR_PORT,
+):
+    """构建 env_builder 的 MCP 工具集（供外部集成用）。"""
+    return _build_tools(ssh_target, remote_web_root, web_port, collector_port)
+
+
+def get_system_prompt(
+    ssh_target: str = DEFAULT_SSH_TARGET,
+    remote_web_root: str = DEFAULT_REMOTE_WEB_ROOT,
+    web_port: int = DEFAULT_WEB_PORT,
+    collector_port: int = DEFAULT_COLLECTOR_PORT,
+) -> str:
+    """获取 EnvBuilder 的 system prompt（供外部集成用）。"""
+    ssh_host = ssh_target.split("@")[-1] if "@" in ssh_target else ssh_target
+    return SYSTEM_PROMPT_TEMPLATE.format(
+        ssh_target=ssh_target,
+        ssh_host=ssh_host,
+        remote_web_root=remote_web_root,
+        web_port=web_port,
+        collector_port=collector_port,
+    )
+
+
 async def _ensure_web_server_running(ssh_target: str, ssh_host: str, port: int, web_root: str):
     """确保远程静态文件服务在运行，未运行则启动。"""
     # 健康检查

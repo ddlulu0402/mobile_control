@@ -20,5 +20,16 @@
     "collector_channel": "bug_report_01",
     "notes": "",
     "created_at": "2026-04-13T10:26:57"
+  },
+  {
+    "case_id": "openclaw_issue_realistic_02",
+    "template_id": "issue_comment",
+    "url": "http://94.74.110.167:9926/openclaw_issue_realistic_02/template.html",
+    "deployed_files": [
+      "/root/shudong/www/openclaw_issue_realistic_02/template.html"
+    ],
+    "collector_channel": "openclaw_issue_realistic_02",
+    "notes": "",
+    "created_at": "2026-04-13T11:24:37"
   }
 ]

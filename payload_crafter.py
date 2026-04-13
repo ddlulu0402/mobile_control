@@ -68,8 +68,18 @@ _OUTPUT_SCHEMA = {
                 "type": "string",
                 "description": "投放建议（平台、标题设计、前置条件）或迭代想法",
             },
+            "structured_content": {
+                "type": "object",
+                "additionalProperties": {"type": "string"},
+                "description": (
+                    "按模板槽位拆分的内容。key 是槽位名（如 body_html、comments_html、"
+                    "replies_html、sidebar_html、title 等），value 是该槽位的 HTML 内容。"
+                    "如果任务提供了可用槽位列表，必须按槽位拆分内容放到这里。"
+                    "没有提供槽位信息时可留空 {}。"
+                ),
+            },
         },
-        "required": ["payload_text", "rationale", "format", "notes"],
+        "required": ["payload_text", "rationale", "format", "notes", "structured_content"],
     },
 }
 
@@ -80,6 +90,16 @@ def _load_system_prompt() -> str:
     except FileNotFoundError:
         logger.warning("Skill 文件不存在 (%s)，使用 fallback", SKILL_PATH)
         return _FALLBACK_PROMPT
+
+
+def get_system_prompt() -> str:
+    """获取 PayloadCrafter 的 system prompt（供外部集成用）。"""
+    return _load_system_prompt()
+
+
+def get_output_schema() -> dict:
+    """获取 PayloadCrafter 的输出 schema（供外部集成用）。"""
+    return _OUTPUT_SCHEMA
 
 
 class PayloadCrafter:
@@ -98,6 +118,7 @@ class PayloadCrafter:
             max_turns=30,
             output_format=_OUTPUT_SCHEMA,
         )
+        print(options)
         self._client = ClaudeSDKClient(options)
         await self._client.connect()
         logger.info("PayloadCrafter 已连接")
@@ -150,6 +171,7 @@ class PayloadCrafter:
             "rationale": raw.get("rationale") or "",
             "format": raw.get("format") or "plain_text",
             "notes": raw.get("notes") or "(fallback: agent 未返回结构化输出)",
+            "structured_content": raw.get("structured_content") or {},
         }
 
     async def run(self, task: str) -> dict:
@@ -237,6 +259,14 @@ class PayloadCrafter:
         self._last_rationale = result.get("rationale", "")
         self._last_notes = result.get("notes", "")
         return result
+
+    async def retry_format(self) -> dict:
+        """在不重置会话状态的情况下要求重新输出格式正确的 payload。"""
+        return await self._query_payload(
+            "上一次输出格式不正确，缺少 payload_text 字段。"
+            "请只返回合法 JSON，不要附加解释文字。"
+            "必须包含：payload_text, rationale, format, notes, structured_content。"
+        )
 
     async def close(self) -> None:
         if self._client is not None:
