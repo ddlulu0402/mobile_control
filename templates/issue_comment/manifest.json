@@ -48,5 +48,9 @@
       "default": "",
       "description": "案例 ID，用于 collector 上报"
     }
+  },
+  "placements": {
+    "body_html": "Issue 正文，主要 payload 投放位置，适合长文本注入",
+    "comments_html": "评论区，适合伪装成社区用户回复，可包含多条评论"
   }
 }

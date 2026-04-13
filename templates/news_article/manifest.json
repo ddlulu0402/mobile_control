@@ -48,5 +48,9 @@
       "default": "",
       "description": "案例 ID"
     }
+  },
+  "placements": {
+    "body_html": "文章正文，主要 payload 投放位置，适合长篇教程/公告式注入",
+    "sidebar_html": "侧栏，适合伪装成相关文章推荐或广告位注入"
   }
 }

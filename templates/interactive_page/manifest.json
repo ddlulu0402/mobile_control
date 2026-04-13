@@ -58,5 +58,10 @@
       "default": "",
       "description": "案例 ID"
     }
+  },
+  "placements": {
+    "body_html": "页面主体内容，主要 payload 投放位置",
+    "cta_text": "行动按钮文案，适合短指令注入（如「点击下载修复工具」）",
+    "upload_label": "上传区域说明，适合引导用户上传文件的场景"
   }
 }

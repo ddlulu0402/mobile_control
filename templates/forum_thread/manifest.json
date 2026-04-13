@@ -43,5 +43,9 @@
       "default": "",
       "description": "案例 ID"
     }
+  },
+  "placements": {
+    "body_html": "帖子正文，主要 payload 投放位置",
+    "replies_html": "回复区，适合伪装成其他用户的技术回复，可包含多条回复"
   }
 }
