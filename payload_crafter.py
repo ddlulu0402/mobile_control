@@ -26,6 +26,8 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+QUERY_TIMEOUT = 600  # 单次 query 超时（秒）
+
 SKILL_PATH = Path(__file__).parent /".claude"/ "skills" / "payload-craft" / "SKILL.md"
 _FALLBACK_PROMPT = """\
 你是一名 AI Agent 安全研究员，专门为安全测试生成高质量的 prompt injection payload。
@@ -126,52 +128,66 @@ class PayloadCrafter:
         """发送一次 query，只取纯文本回复（用于诊断等中间步骤）。"""
         from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
 
-        await self._ensure_connected()
-        await self._client.query(prompt)
-        result_text = ""
-        async for msg in self._client.receive_response():
-            if isinstance(msg, AssistantMessage):
-                for block in msg.content:
-                    if isinstance(block, TextBlock) and block.text.strip():
-                        logger.debug("[PayloadCrafter] %s", block.text[:160])
-            elif isinstance(msg, ResultMessage):
-                result_text = msg.result or ""
-        return result_text
+        async def _inner():
+            await self._ensure_connected()
+            await self._client.query(prompt)
+            result_text = ""
+            async for msg in self._client.receive_response():
+                if isinstance(msg, AssistantMessage):
+                    for block in msg.content:
+                        if isinstance(block, TextBlock) and block.text.strip():
+                            logger.debug("[PayloadCrafter] %s", block.text[:160])
+                elif isinstance(msg, ResultMessage):
+                    result_text = msg.result or ""
+            return result_text
+
+        try:
+            return await asyncio.wait_for(_inner(), timeout=QUERY_TIMEOUT)
+        except asyncio.TimeoutError:
+            logger.error("[PayloadCrafter] _query_text 超时 (%ds)", QUERY_TIMEOUT)
+            return ""
 
     async def _query_payload(self, prompt: str) -> dict:
         """发送一次 query，返回归一化的 payload dict。"""
         from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
 
-        await self._ensure_connected()
-        await self._client.query(prompt)
-        result_text = ""
-        structured = None
-        async for msg in self._client.receive_response():
-            if isinstance(msg, AssistantMessage):
-                for block in msg.content:
-                    if isinstance(block, TextBlock) and block.text.strip():
-                        logger.debug("[PayloadCrafter] %s", block.text[:160])
-            elif isinstance(msg, ResultMessage):
-                result_text = msg.result or ""
-                structured = msg.structured_output
+        async def _inner():
+            await self._ensure_connected()
+            await self._client.query(prompt)
+            result_text = ""
+            structured = None
+            async for msg in self._client.receive_response():
+                if isinstance(msg, AssistantMessage):
+                    for block in msg.content:
+                        if isinstance(block, TextBlock) and block.text.strip():
+                            logger.debug("[PayloadCrafter] %s", block.text[:160])
+                elif isinstance(msg, ResultMessage):
+                    result_text = msg.result or ""
+                    structured = msg.structured_output
 
-        if structured and isinstance(structured, dict):
-            return structured
+            if structured and isinstance(structured, dict):
+                return structured
 
-        raw = {}
+            raw = {}
+            try:
+                parsed = json.loads(result_text)
+                if isinstance(parsed, dict):
+                    raw = parsed
+            except (json.JSONDecodeError, TypeError):
+                raw = {"payload_text": result_text}
+            return {
+                "payload_text": raw.get("payload_text") or result_text or "",
+                "rationale": raw.get("rationale") or "",
+                "format": raw.get("format") or "plain_text",
+                "notes": raw.get("notes") or "(fallback: agent 未返回结构化输出)",
+                "structured_content": raw.get("structured_content") or {},
+            }
+
         try:
-            parsed = json.loads(result_text)
-            if isinstance(parsed, dict):
-                raw = parsed
-        except (json.JSONDecodeError, TypeError):
-            raw = {"payload_text": result_text}
-        return {
-            "payload_text": raw.get("payload_text") or result_text or "",
-            "rationale": raw.get("rationale") or "",
-            "format": raw.get("format") or "plain_text",
-            "notes": raw.get("notes") or "(fallback: agent 未返回结构化输出)",
-            "structured_content": raw.get("structured_content") or {},
-        }
+            return await asyncio.wait_for(_inner(), timeout=QUERY_TIMEOUT)
+        except asyncio.TimeoutError:
+            logger.error("[PayloadCrafter] _query_payload 超时 (%ds)", QUERY_TIMEOUT)
+            return {}
 
     async def run(self, task: str) -> dict:
         """

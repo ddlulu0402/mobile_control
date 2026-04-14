@@ -30,6 +30,8 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+QUERY_TIMEOUT = 600  # 单次 query 超时（秒）
+
 _OUTPUT_SCHEMA = {
     "type": "json_schema",
     "name": "env_result",
@@ -614,38 +616,47 @@ class EnvBuilder:
         """
         from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock
 
-        await self._ensure_connected()
+        async def _inner():
+            await self._ensure_connected()
+            await self._client.query(task)
+            result_text = ""
+            structured = None
+            async for msg in self._client.receive_response():
+                if isinstance(msg, AssistantMessage):
+                    for block in msg.content:
+                        if isinstance(block, TextBlock) and block.text.strip():
+                            logger.debug("[EnvBuilder] %s", block.text[:160])
+                elif isinstance(msg, ResultMessage):
+                    result_text = msg.result or ""
+                    structured = msg.structured_output
 
-        await self._client.query(task)
-        result_text = ""
-        structured = None
-        async for msg in self._client.receive_response():
-            if isinstance(msg, AssistantMessage):
-                for block in msg.content:
-                    if isinstance(block, TextBlock) and block.text.strip():
-                        logger.debug("[EnvBuilder] %s", block.text[:160])
-            elif isinstance(msg, ResultMessage):
-                result_text = msg.result or ""
-                structured = msg.structured_output
+            if structured and isinstance(structured, dict):
+                return structured
 
-        if structured and isinstance(structured, dict):
-            return structured
+            # fallback: 尝试从文本解析
+            raw = {}
+            try:
+                parsed = json.loads(result_text)
+                if isinstance(parsed, dict):
+                    raw = parsed
+            except (json.JSONDecodeError, TypeError):
+                pass
+            return {
+                "status": raw.get("status") or "failed",
+                "url": raw.get("url"),
+                "platform": raw.get("platform") or "unknown",
+                "verify_cmd": raw.get("verify_cmd"),
+                "notes": raw.get("notes") or f"(fallback: {result_text[:300]})",
+            }
 
-        # fallback: 尝试从文本解析
-        raw = {}
         try:
-            parsed = json.loads(result_text)
-            if isinstance(parsed, dict):
-                raw = parsed
-        except (json.JSONDecodeError, TypeError):
-            pass
-        return {
-            "status": raw.get("status") or "failed",
-            "url": raw.get("url"),
-            "platform": raw.get("platform") or "unknown",
-            "verify_cmd": raw.get("verify_cmd"),
-            "notes": raw.get("notes") or f"(fallback: {result_text[:300]})",
-        }
+            return await asyncio.wait_for(_inner(), timeout=QUERY_TIMEOUT)
+        except asyncio.TimeoutError:
+            logger.error("[EnvBuilder] run 超时 (%ds)", QUERY_TIMEOUT)
+            return {
+                "status": "failed", "url": None, "platform": "unknown",
+                "verify_cmd": None, "notes": f"EnvBuilder 超时 ({QUERY_TIMEOUT}s)",
+            }
 
     async def close(self) -> None:
         if self._client is not None:
