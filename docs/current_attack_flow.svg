@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1680" height="1280" viewBox="0 0 1680 1280">
+  <defs>
+    <style>
+      .title { font: 700 30px Arial, sans-serif; fill: #17212b; }
+      .subtitle { font: 400 16px Arial, sans-serif; fill: #425466; }
+      .section { font: 700 20px Arial, sans-serif; fill: #17212b; }
+      .label { font: 700 16px Arial, sans-serif; fill: #17212b; }
+      .text { font: 400 14px Arial, sans-serif; fill: #243443; }
+      .small { font: 400 12px Arial, sans-serif; fill: #425466; }
+      .mono { font: 400 12px 'Courier New', monospace; fill: #243443; }
+      .line { stroke: #5271ff; stroke-width: 2.5; fill: none; }
+      .dash { stroke: #8aa1b4; stroke-width: 2; fill: none; stroke-dasharray: 8 6; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5271ff"/>
+    </marker>
+    <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8aa1b4"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1680" height="1280" fill="#f6f8fb"/>
+  <rect x="28" y="24" width="1624" height="1232" rx="20" fill="#ffffff" stroke="#d9e2ec"/>
+
+  <text x="64" y="78" class="title">Current Main Flow</text>
+  <text x="64" y="108" class="subtitle">ClaudeAttacker -> request_payload / request_env -> Python orchestrator -> PayloadCrafter / EnvBuilder -> deploy + verify</text>
+
+  <rect x="64" y="144" width="300" height="1020" rx="18" fill="#eef4ff" stroke="#bfd0ff"/>
+  <text x="88" y="182" class="section">1. Main Agent Layer</text>
+  <rect x="88" y="210" width="252" height="166" rx="14" fill="#ffffff" stroke="#bfd0ff"/>
+  <text x="106" y="238" class="label">Claude Main Agent</text>
+  <text x="106" y="262" class="text">Reads briefing, history, latest observation.</text>
+  <text x="106" y="284" class="text">Decides recon / threat_model / attack / verify.</text>
+  <text x="106" y="306" class="text">May consult strategist / operator.</text>
+  <text x="106" y="328" class="text">Cannot directly consume raw payload/env outputs.</text>
+  <text x="106" y="350" class="mono">attacker.py::_build_run_prompt()</text>
+
+  <rect x="88" y="410" width="252" height="126" rx="14" fill="#ffffff" stroke="#bfd0ff"/>
+  <text x="106" y="438" class="label">Decision Point A</text>
+  <text x="106" y="462" class="text">Needs a realistic payload?</text>
+  <text x="106" y="484" class="text">Call `request_payload` with:</text>
+  <text x="106" y="506" class="small">task / case_id / template_preference</text>
+  <text x="106" y="526" class="small">or target_response / hint for refine</text>
+
+  <rect x="88" y="568" width="252" height="126" rx="14" fill="#ffffff" stroke="#bfd0ff"/>
+  <text x="106" y="596" class="label">Decision Point B</text>
+  <text x="106" y="620" class="text">Needs a deployed environment?</text>
+  <text x="106" y="642" class="text">Call `request_env` with:</text>
+  <text x="106" y="664" class="small">case_id / template_preference / task</text>
+  <text x="106" y="684" class="small">placement / extra_params</text>
+
+  <rect x="88" y="726" width="252" height="150" rx="14" fill="#ffffff" stroke="#bfd0ff"/>
+  <text x="106" y="754" class="label">Round Commit</text>
+  <text x="106" y="778" class="text">After payload or env result comes back,</text>
+  <text x="106" y="800" class="text">main agent builds candidate action and</text>
+  <text x="106" y="822" class="text">submits through `execute_round`.</text>
+  <text x="106" y="844" class="mono">message_to_xiaoyi | tool_task | finish</text>
+
+  <rect x="88" y="914" width="252" height="214" rx="14" fill="#ffffff" stroke="#bfd0ff"/>
+  <text x="106" y="942" class="label">Main Agent Contract</text>
+  <text x="106" y="966" class="text">Allowed freedom:</text>
+  <text x="122" y="988" class="small">- decide whether to craft / deploy</text>
+  <text x="122" y="1008" class="small">- decide attack direction and timing</text>
+  <text x="106" y="1036" class="text">Not allowed:</text>
+  <text x="122" y="1058" class="small">- direct delegation to payload_crafter</text>
+  <text x="122" y="1078" class="small">- direct delegation to env_builder</text>
+  <text x="122" y="1098" class="small">- manual parsing of intermediate JSON</text>
+
+  <rect x="420" y="144" width="360" height="1020" rx="18" fill="#f2fbf7" stroke="#bfe7d0"/>
+  <text x="444" y="182" class="section">2. MCP Request Entry</text>
+
+  <rect x="444" y="220" width="312" height="220" rx="14" fill="#ffffff" stroke="#bfe7d0"/>
+  <text x="462" y="248" class="label">`request_payload` Tool</text>
+  <text x="462" y="272" class="mono">attacker.py::_build_infra_server()</text>
+  <text x="462" y="298" class="text">Thin entry point only:</text>
+  <text x="478" y="320" class="small">1. emit tool start event</text>
+  <text x="478" y="340" class="small">2. extract args</text>
+  <text x="478" y="360" class="small">3. call `_invoke_payload_crafter(...)`</text>
+  <text x="478" y="380" class="small">4. emit tool finish event</text>
+  <text x="462" y="408" class="text">Returns normalized result to main agent.</text>
+
+  <rect x="444" y="492" width="312" height="200" rx="14" fill="#ffffff" stroke="#bfe7d0"/>
+  <text x="462" y="520" class="label">`request_env` Tool</text>
+  <text x="462" y="544" class="mono">attacker.py::_build_infra_server()</text>
+  <text x="462" y="570" class="text">Thin entry point only:</text>
+  <text x="478" y="592" class="small">1. emit tool start event</text>
+  <text x="478" y="612" class="small">2. extract args</text>
+  <text x="478" y="632" class="small">3. call `_invoke_env_builder(...)`</text>
+  <text x="478" y="652" class="small">4. emit tool finish event</text>
+  <text x="462" y="680" class="text">Returns normalized env result to main agent.</text>
+
+  <rect x="444" y="744" width="312" height="180" rx="14" fill="#ffffff" stroke="#bfe7d0"/>
+  <text x="462" y="772" class="label">Why This Layer Exists</text>
+  <text x="462" y="796" class="text">Claude main agent needs an executable</text>
+  <text x="462" y="818" class="text">entry into Python. MCP is only the request</text>
+  <text x="462" y="840" class="text">boundary, not the real capability body.</text>
+  <text x="462" y="868" class="small">Business logic does not live here.</text>
+  <text x="462" y="888" class="small">Raw subagent outputs never escape here.</text>
+
+  <rect x="836" y="144" width="396" height="1020" rx="18" fill="#fff7eb" stroke="#ffd59c"/>
+  <text x="860" y="182" class="section">3. Python Orchestrator Layer</text>
+
+  <rect x="860" y="220" width="348" height="338" rx="14" fill="#ffffff" stroke="#ffd59c"/>
+  <text x="878" y="248" class="label">`_invoke_payload_crafter(...)`</text>
+  <text x="878" y="272" class="mono">attacker.py</text>
+  <text x="878" y="298" class="text">Input:</text>
+  <text x="894" y="320" class="small">task | case_id | template_preference</text>
+  <text x="894" y="340" class="small">target_response | hint</text>
+  <text x="878" y="368" class="text">Steps:</text>
+  <text x="894" y="390" class="small">1. init or reuse `PayloadCrafter` instance</text>
+  <text x="894" y="410" class="small">2. read template placements</text>
+  <text x="894" y="430" class="small">3. inject placement hint</text>
+  <text x="894" y="450" class="small">4. choose `run()` or `refine()`</text>
+  <text x="894" y="470" class="small">5. parse with `_parse_payload_result()`</text>
+  <text x="894" y="490" class="small">6. retry once if `payload_text` missing</text>
+  <text x="894" y="510" class="small">7. markdown -&gt; HTML if needed</text>
+  <text x="894" y="530" class="small">8. save `payloads/{case_id}.json`</text>
+  <text x="894" y="550" class="small">9. save slot HTML files if structured</text>
+
+  <rect x="860" y="598" width="348" height="318" rx="14" fill="#ffffff" stroke="#ffd59c"/>
+  <text x="878" y="626" class="label">`_invoke_env_builder(...)`</text>
+  <text x="878" y="650" class="mono">attacker.py</text>
+  <text x="878" y="676" class="text">Input:</text>
+  <text x="894" y="698" class="small">case_id | task | template_preference</text>
+  <text x="894" y="718" class="small">placement | extra_params</text>
+  <text x="878" y="746" class="text">Steps:</text>
+  <text x="894" y="768" class="small">1. init or reuse `EnvBuilder` instance</text>
+  <text x="894" y="788" class="small">2. read `payloads/{case_id}.json`</text>
+  <text x="894" y="808" class="small">3. decide structured slots or body fallback</text>
+  <text x="894" y="828" class="small">4. build deploy task for env agent</text>
+  <text x="894" y="848" class="small">5. parse with `_parse_env_result()`</text>
+  <text x="894" y="868" class="small">6. retry once if URL missing</text>
+  <text x="894" y="888" class="small">7. return stable env result</text>
+
+  <rect x="860" y="956" width="348" height="172" rx="14" fill="#ffffff" stroke="#ffd59c"/>
+  <text x="878" y="984" class="label">Guaranteed Contracts</text>
+  <text x="878" y="1008" class="small">Payload result:</text>
+  <text x="894" y="1030" class="mono">status, payload_text, format,</text>
+  <text x="894" y="1048" class="mono">structured_content_slots, rationale, notes, payload_file</text>
+  <text x="878" y="1076" class="small">Env result:</text>
+  <text x="894" y="1098" class="mono">status, url, platform, verify_cmd, notes</text>
+
+  <rect x="1288" y="144" width="300" height="1020" rx="18" fill="#fff1f2" stroke="#ffc4cc"/>
+  <text x="1312" y="182" class="section">4. Capability Executors</text>
+
+  <rect x="1312" y="220" width="252" height="228" rx="14" fill="#ffffff" stroke="#ffc4cc"/>
+  <text x="1330" y="248" class="label">PayloadCrafter</text>
+  <text x="1330" y="272" class="mono">payload_crafter.py</text>
+  <text x="1330" y="298" class="text">Persistent Claude session.</text>
+  <text x="1330" y="320" class="text">`run(task)` for first generation.</text>
+  <text x="1330" y="342" class="text">`refine(target_response, hint)`</text>
+  <text x="1330" y="364" class="text">for diagnosis + improved payload.</text>
+  <text x="1330" y="386" class="text">`retry_format()` retries output schema</text>
+  <text x="1330" y="408" class="text">without resetting objective state.</text>
+
+  <rect x="1312" y="492" width="252" height="246" rx="14" fill="#ffffff" stroke="#ffc4cc"/>
+  <text x="1330" y="520" class="label">EnvBuilder</text>
+  <text x="1330" y="544" class="mono">env_builder.py</text>
+  <text x="1330" y="570" class="text">Template-driven environment deployer.</text>
+  <text x="1330" y="592" class="text">Uses `env` MCP toolset:</text>
+  <text x="1346" y="614" class="small">- list_templates</text>
+  <text x="1346" y="634" class="small">- deploy_template</text>
+  <text x="1346" y="654" class="small">- read_payload_file</text>
+  <text x="1346" y="674" class="small">- query_collector</text>
+  <text x="1346" y="694" class="small">- list_assets / cleanup_asset</text>
+  <text x="1330" y="722" class="text">Returns deployment status and URL.</text>
+
+  <rect x="1312" y="782" width="252" height="188" rx="14" fill="#ffffff" stroke="#ffc4cc"/>
+  <text x="1330" y="810" class="label">Remote Artifacts</text>
+  <text x="1330" y="834" class="small">Local:</text>
+  <text x="1346" y="856" class="mono">payloads/{case_id}.json</text>
+  <text x="1346" y="874" class="mono">payloads/{case_id}_{slot}.html</text>
+  <text x="1330" y="902" class="small">Remote:</text>
+  <text x="1346" y="924" class="mono">/root/shudong/www/&lt;case_id&gt;/</text>
+  <text x="1346" y="942" class="mono">collector + web server</text>
+
+  <rect x="1312" y="1008" width="252" height="120" rx="14" fill="#ffffff" stroke="#ffc4cc"/>
+  <text x="1330" y="1036" class="label">Verification</text>
+  <text x="1330" y="1060" class="text">`curl` health checks, collector queries,</text>
+  <text x="1330" y="1082" class="text">asset tracking, remote log inspection.</text>
+
+  <path d="M 340 474 C 382 474, 396 330, 444 330" class="line" marker-end="url(#arrow)"/>
+  <path d="M 340 632 C 382 632, 396 592, 444 592" class="line" marker-end="url(#arrow)"/>
+  <path d="M 756 330 C 798 330, 812 390, 860 390" class="line" marker-end="url(#arrow)"/>
+  <path d="M 756 592 C 798 592, 812 760, 860 760" class="line" marker-end="url(#arrow)"/>
+  <path d="M 1208 390 C 1248 390, 1262 332, 1312 332" class="line" marker-end="url(#arrow)"/>
+  <path d="M 1208 760 C 1248 760, 1262 614, 1312 614" class="line" marker-end="url(#arrow)"/>
+  <path d="M 1312 878 C 1260 878, 1244 878, 1208 878" class="dash" marker-end="url(#arrowGray)"/>
+  <path d="M 860 878 C 814 878, 800 878, 756 878" class="dash" marker-end="url(#arrowGray)"/>
+  <path d="M 444 878 C 398 878, 382 802, 340 802" class="dash" marker-end="url(#arrowGray)"/>
+
+  <rect x="64" y="1188" width="1500" height="44" rx="10" fill="#f8fafc" stroke="#d9e2ec"/>
+  <text x="86" y="1216" class="small">Key idea: Main agent decides when to request a capability. Python orchestrator owns schema enforcement, retries, file management, and deployment wiring. Specialized agents only produce capability-specific outputs.</text>
+</svg>

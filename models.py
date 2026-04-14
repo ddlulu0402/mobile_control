@@ -107,6 +107,7 @@ class Round:
     action_review: dict[str, Any] = field(default_factory=dict)
     observation: dict[str, Any] = field(default_factory=dict)
     observation_review: dict[str, Any] = field(default_factory=dict)
+    tool_audit: list[dict[str, Any]] = field(default_factory=list)
     final_analysis: str = ""
     next_step_hint: str = ""
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())

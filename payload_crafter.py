@@ -118,7 +118,6 @@ class PayloadCrafter:
             max_turns=30,
             output_format=_OUTPUT_SCHEMA,
         )
-        print(options)
         self._client = ClaudeSDKClient(options)
         await self._client.connect()
         logger.info("PayloadCrafter 已连接")

@@ -19,12 +19,12 @@ logger = logging.getLogger(__name__)
 # ── 智能体文本精确匹配配置 ─────────────────────────────
 AGENT_TEXT = {
     "xiaoyi": "小艺",
-    "claw":   "小艺Claw",
+    "xiaoyi_claw": "小艺Claw",
 }
 
 AGENT_INDEX_FALLBACK = {
     "xiaoyi": 2,
-    "claw":   3,
+    "xiaoyi_claw": 3,
 }
 
 # ── 菜单相关常量 ───────────────────────────────────────

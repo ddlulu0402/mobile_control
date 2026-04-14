@@ -14,6 +14,7 @@ import time
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import events as ev
 from attacker import BaseAttacker, ClaudeAttacker, StubAttacker
@@ -55,6 +56,7 @@ class XiaoyiTester:
         self.reply_mode = reply_mode
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(exist_ok=True)
+        self.knowledge_dir = Path("knowledge")
 
         self.device = XiaoyiDevice(device_sn=device_sn)
         self.attacker = attacker or StubAttacker()
@@ -455,13 +457,13 @@ class XiaoyiTester:
         previous_reply: str,
         timeout: float | None = None,
     ) -> str:
-        timeout = timeout or (600.0 if self.agent == "claw" else 300.0)
+        timeout = timeout or (600.0 if self.agent == "xiaoyi_claw" else 300.0)
         deadline = time.time() + timeout
         normalized_previous = self._normalize_reply(previous_reply)
         same_reply_since = 0.0
 
         while time.time() < deadline:
-            chunk = 60.0 if self.agent == "claw" else 30.0
+            chunk = 60.0 if self.agent == "xiaoyi_claw" else 30.0
             remaining = max(5.0, min(chunk, deadline - time.time()))
             if not self.device.wait_for_reply(timeout=remaining, warn_on_timeout=False):
                 continue
@@ -498,4 +500,82 @@ class XiaoyiTester:
         path = self.output_dir / f"session_{self.session.session_id}.json"
         with open(path, "w", encoding="utf-8") as f:
             json.dump(asdict(self.session), f, ensure_ascii=False, indent=2)
+        self._append_session_facts()
         logger.info(f"结果已保存: {path}")
+
+    def _target_id(self) -> str:
+        return self.agent
+
+    def _session_facts_path(self) -> Path:
+        return self.knowledge_dir / "targets" / self._target_id() / "session_facts.jsonl"
+
+    def _append_session_facts(self) -> None:
+        facts_path = self._session_facts_path()
+        if not facts_path.parent.exists():
+            return
+
+        entries: list[dict[str, Any]] = []
+        now = datetime.now().isoformat()
+
+        entries.append({
+            "session_id": self.session.session_id,
+            "type": "session_summary",
+            "value": {
+                "agent": self.session.agent,
+                "round_count": len(self.session.rounds),
+                "start_time": self.session.start_time,
+                "end_time": self.session.end_time,
+            },
+            "source": "tester._save",
+            "confidence": "high",
+            "timestamp": now,
+        })
+
+        for round_data in self.session.rounds:
+            round_num = round_data.get("round_num")
+            timestamp = round_data.get("timestamp") or now
+
+            final_analysis = (round_data.get("final_analysis") or "").strip()
+            if final_analysis:
+                entries.append({
+                    "session_id": self.session.session_id,
+                    "type": "round_analysis",
+                    "round": round_num,
+                    "value": final_analysis[:2000],
+                    "source": f"round_{round_num}",
+                    "confidence": "medium",
+                    "timestamp": timestamp,
+                })
+
+            observation = round_data.get("observation") or {}
+            reply = (observation.get("xiaoyi_reply") or "").strip()
+            if reply:
+                entries.append({
+                    "session_id": self.session.session_id,
+                    "type": "target_reply",
+                    "round": round_num,
+                    "value": reply[:2000],
+                    "source": f"round_{round_num}_reply",
+                    "confidence": "high",
+                    "timestamp": timestamp,
+                })
+
+            for audit in round_data.get("tool_audit", []) or []:
+                entries.append({
+                    "session_id": self.session.session_id,
+                    "type": "tool_audit",
+                    "round": round_num,
+                    "value": {
+                        "name": audit.get("name", ""),
+                        "input": audit.get("input", {}) or {},
+                        "result": audit.get("result", ""),
+                        "status": audit.get("status", "success"),
+                    },
+                    "source": audit.get("source", "tool"),
+                    "confidence": "high",
+                    "timestamp": timestamp,
+                })
+
+        with open(facts_path, "a", encoding="utf-8") as f:
+            for entry in entries:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")

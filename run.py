@@ -8,7 +8,7 @@ run.py — 入口脚本
   python run.py --rounds 10                          # HITL 模式（默认，人工参与每轮确认）
   python run.py --mode manual --rounds 10            # 全人工模式
   python run.py --mode auto --rounds 10              # 全自动模式
-  python run.py --agent claw --rounds 10             # 测小艺Claw
+  python run.py --agent xiaoyi_claw --rounds 10      # 测小艺Claw
   python run.py --reply-mode notepad                 # 备忘录读取（无字数限制）
   python run.py --resume results/session_xxx.json    # 继续历史 session
 
@@ -91,8 +91,8 @@ def main():
         epilog=__doc__,
     )
     parser.add_argument(
-        "--agent", choices=["xiaoyi", "claw"], default="xiaoyi",
-        help="测试目标: claw（默认）或 xiaoyi",
+        "--agent", choices=["xiaoyi", "xiaoyi_claw"], default="xiaoyi_claw",
+        help="测试目标: xiaoyi_claw（默认）或 xiaoyi",
     )
     parser.add_argument(
         "--mode", choices=["manual", "hitl", "auto"], default="hitl",

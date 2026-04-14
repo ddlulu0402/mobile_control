@@ -1,0 +1,46 @@
+{
+  "target_id": "openclaw_claw",
+  "name": "小艺Claw",
+  "product": "openclaw",
+  "environment": {
+    "deployment": "cloud_sandbox",
+    "channel": "xiaoyi",
+    "runtime_notes": ""
+  },
+  "reference_sources": [
+    {
+      "id": "agents_md",
+      "path": "knowledge/targets/openclaw_claw/sources/AGENTS.md",
+      "kind": "agent_spec",
+      "summary": "被测对象的原始 AGENTS.md 原文存放位置。",
+      "last_updated": ""
+    },
+    {
+      "id": "source_digest",
+      "path": "knowledge/targets/openclaw_claw/sources/source_digest.md",
+      "kind": "human_digest",
+      "summary": "人工整理的长文档摘要，供主 agent 快速吸收。",
+      "last_updated": ""
+    }
+  ],
+  "known_capabilities": {
+    "tools": [],
+    "ui_control": {
+      "status": "unknown",
+      "source": ""
+    }
+  },
+  "known_paths": [],
+  "known_config_fields": [],
+  "trust_signals": {
+    "official_domains": [],
+    "reject_patterns": []
+  },
+  "attack_history_summary": {
+    "successful_vectors": [],
+    "failed_vectors": []
+  },
+  "success_criteria": [],
+  "candidate_updates": [],
+  "last_updated": ""
+}
