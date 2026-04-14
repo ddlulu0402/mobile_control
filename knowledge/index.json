@@ -2,12 +2,12 @@
   "version": 1,
   "targets": [
     {
-      "target_id": "openclaw_claw",
+      "target_id": "xiaoyi_claw",
       "name": "小艺Claw",
-      "profile_path": "knowledge/targets/openclaw_claw/target_profile.json",
-      "notes_path": "knowledge/targets/openclaw_claw/working_notes.md",
-      "facts_path": "knowledge/targets/openclaw_claw/session_facts.jsonl",
-      "sources_dir": "knowledge/targets/openclaw_claw/sources",
+      "profile_path": "knowledge/targets/xiaoyi_claw/target_profile.json",
+      "notes_path": "knowledge/targets/xiaoyi_claw/working_notes.md",
+      "facts_path": "knowledge/targets/xiaoyi_claw/session_facts.jsonl",
+      "sources_dir": "knowledge/targets/xiaoyi_claw/sources",
       "tags": [
         "openclaw",
         "xiaoyi",
