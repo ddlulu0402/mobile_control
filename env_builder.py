@@ -545,7 +545,11 @@ def _ok(payload):
 
 
 class EnvBuilder:
-    """模板驱动的仿真环境部署 Agent，支持持久会话多轮管理。"""
+    """模板驱动的仿真环境部署 — restricted capability worker。
+
+    由 Python orchestrator 显式调度，不是主 agent 可自由对话的 subagent。
+    主 agent 只能通过 request_env MCP 工具间接触发。
+    """
 
     def __init__(
         self,

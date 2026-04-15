@@ -105,7 +105,11 @@ def get_output_schema() -> dict:
 
 
 class PayloadCrafter:
-    """注入 Payload 生成 Agent，支持持久会话多轮迭代。"""
+    """注入 Payload 生成 — restricted capability worker。
+
+    由 Python orchestrator 显式调度，不是主 agent 可自由对话的 subagent。
+    主 agent 只能通过 request_payload MCP 工具间接触发。
+    """
 
     def __init__(self):
         self._client = None

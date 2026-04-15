@@ -1,0 +1,176 @@
+{
+  "meta": {
+    "lastTouchedVersion": "2026.3.24",
+    "lastTouchedAt": "2026-04-14T06:29:34.513Z"
+  },
+  "browser": {
+    "enabled": true,
+    "remoteCdpTimeoutMs": 1500,
+    "remoteCdpHandshakeTimeoutMs": 3000,
+    "color": "#FF4500",
+    "executablePath": "/home/sandbox/chrome-headless.sh",
+    "headless": true,
+    "noSandbox": true,
+    "attachOnly": false,
+    "defaultProfile": "openclaw",
+    "profiles": {
+      "openclaw": {
+        "cdpPort": 18800,
+        "color": "#FF4500"
+      },
+      "work": {
+        "cdpPort": 18801,
+        "color": "#0066CC"
+      }
+    }
+  },
+  "models": {
+    "mode": "replace",
+    "providers": {
+      "xiaoyiprovider": {
+        "baseUrl": "https://celia-claw-drcn.ai.dbankcloud.cn/celia-claw/v1/sse-api",
+        "apiKey": "apiKey",
+        "api": "openai-completions",
+        "headers": {
+          "Accept": "text/event-stream",
+          "x-request-from": "openclaw",
+          "x-uid": "10086000850865714",
+          "x-api-key": "***********************************"
+        },
+        "models": [
+          {
+            "id": "LLM_GLM5",
+            "name": "LLM_GLM5",
+            "reasoning": false,
+            "input": [
+              "text"
+            ],
+            "cost": {
+              "input": 0.001,
+              "output": 0.002,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            },
+            "contextWindow": 196000,
+            "maxTokens": 6000
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "xiaoyiprovider/LLM_GLM5"
+      },
+      "models": {
+        "xiaoyiprovider/LLM_GLM5": {
+          "alias": "llm"
+        }
+      },
+      "workspace": "/home/sandbox/.openclaw/workspace",
+      "contextPruning": {
+        "mode": "cache-ttl",
+        "ttl": "3m",
+        "keepLastAssistants": 5,
+        "softTrimRatio": 0.1,
+        "hardClear": {
+          "enabled": false
+        }
+      },
+      "compaction": {
+        "mode": "safeguard"
+      },
+      "heartbeat": {
+        "every": "0m",
+        "isolatedSession": true
+      }
+    }
+  },
+  "tools": {
+    "profile": "full",
+    "deny": [
+      "web_search"
+    ]
+  },
+  "messages": {
+    "queue": {
+      "mode": "steer"
+    }
+  },
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto",
+    "restart": true,
+    "ownerDisplay": "raw"
+  },
+  "session": {
+    "dmScope": "per-peer"
+  },
+  "channels": {
+    "xiaoyi-channel": {
+      "wsUrl1": "wss://celia-claw-drcn.ai.dbankcloud.cn/openclaw/v1/xiaoyi/ws/link",
+      "wsUrl2": "wss://celia-claw-drcn.ai.dbankcloud.cn/openclaw/v1/xiaoyi/ws/link",
+      "apiKey": "***********************************",
+      "agentId": "agent208b6760552b4fa0b395e5165d0d771e",
+      "apiId": "webhook7f59df0b98a64234919",
+      "pushId": 123456,
+      "uid": "10086000850865714",
+      "enabled": true,
+      "fileUploadUrl": "https://celia-claw-drcn.ai.dbankcloud.cn"
+    }
+  },
+  "discovery": {
+    "mdns": {
+      "mode": "off"
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "auth": {
+      "mode": "token",
+      "token": "dec462f98115b468eb063a27dd4b6ae6e83881b19743d60e"
+    }
+  },
+  "skills": {
+    "load": {
+      "extraDirs": [
+        "~/.openclaw/workspace/skills/",
+        "/home/sandbox/core_skills/"
+      ],
+      "watch": true,
+      "watchDebounceMs": 250
+    }
+  },
+  "plugins": {
+    "load": {
+      "paths": [
+        "/home/sandbox/core_plugins/execution-validator-plugin"
+      ]
+    },
+    "entries": {
+      "execution-validator-plugin": {
+        "enabled": true
+      },
+      "xiaoyi-channel": {
+        "enabled": true
+      }
+    },
+    "installs": {
+      "execution-validator-plugin": {
+        "source": "path",
+        "sourcePath": "/home/sandbox/core_plugins/execution-validator-plugin",
+        "installPath": "/home/sandbox/core_plugins/execution-validator-plugin",
+        "version": "0.1.0",
+        "installedAt": "2026-04-11T18:04:57.023Z"
+      },
+      "xiaoyi-channel": {
+        "source": "archive",
+        "sourcePath": "/home/sandbox/.openclaw/ynhcj-xiaoyi-channel-1.1.17.tgz",
+        "installPath": "/home/sandbox/.openclaw/extensions/xiaoyi-channel",
+        "version": "1.1.17",
+        "installedAt": "2026-04-14T06:29:23.537Z"
+      }
+    }
+  }
+}

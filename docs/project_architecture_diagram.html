@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mobile_control 项目架构图</title>
+  <style>
+    :root {
+      --bg: #f6f0e8;
+      --paper: #fffaf4;
+      --ink: #2a2a2a;
+      --muted: #6b655e;
+      --line: #d8cfc3;
+      --shadow: 0 14px 32px rgba(93, 72, 48, 0.12);
+      --blue: #cfe4f6;
+      --green: #d9ecd5;
+      --orange: #f4dcc4;
+      --pink: #efd6de;
+      --yellow: #f4e7b7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.9), transparent 34%),
+        linear-gradient(180deg, #f9f3eb 0%, #f3ebdf 100%);
+    }
+
+    .page {
+      width: min(1520px, calc(100vw - 32px));
+      margin: 24px auto 40px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(255,255,255,0.88), rgba(255,250,244,0.95));
+      border: 1px solid rgba(216, 207, 195, 0.95);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 28px 32px 22px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    .deck {
+      display: grid;
+      gap: 22px;
+      margin-top: 22px;
+    }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid rgba(216, 207, 195, 0.95);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 18px 18px 20px;
+    }
+
+    .card h2 {
+      margin: 4px 8px 14px;
+      font-size: 24px;
+    }
+
+    .card p {
+      margin: 0 8px 14px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .note {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <h1>mobile_control 项目架构图</h1>
+      <p class="subtitle">
+        这个项目本质上是一个面向“小艺 / 小艺Claw”等目标智能体的红队测试运行时：
+        以 dashboard 为人工入口，以 `tester.py + attacker.py` 为主编排核心，
+        向下连接设备操控、攻击环境、payload 生成、事件采集、知识沉淀与结果留档。
+      </p>
+    </section>
+
+    <div class="deck">
+      <section class="card">
+        <h2>一、整体分层架构</h2>
+        <p>按“人机入口 → 编排核心 → 执行与支撑能力 → 证据与沉淀”四层拆开，避免把 UI、设备、攻击 worker 和数据层混在一起。</p>
+        <svg viewBox="0 0 1440 1120" xmlns="http://www.w3.org/2000/svg" aria-label="整体分层架构图">
+          <defs>
+            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#8f7b63" flood-opacity="0.16" />
+            </filter>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b8177" />
+            </marker>
+            <style>
+              .group { fill: rgba(255,255,255,0.42); stroke: #d8cfc3; stroke-width: 1.5; rx: 24; ry: 24; }
+              .gtitle { font-size: 24px; font-weight: 700; fill: #3a332d; }
+              .node { stroke: #bcae9d; stroke-width: 1.3; filter: url(#shadow); }
+              .title { font-size: 17px; font-weight: 700; fill: #2c2925; }
+              .sub { font-size: 11.5px; fill: #645d56; }
+              .edge { stroke: #8b8177; stroke-width: 2.2; fill: none; marker-end: url(#arrow); }
+              .support { stroke: #aa9d90; stroke-width: 1.8; stroke-dasharray: 7 6; fill: none; marker-end: url(#arrow); }
+              .label { font-size: 11px; fill: #5e554d; }
+            </style>
+          </defs>
+
+          <rect x="20" y="20" width="1400" height="170" class="group" />
+          <text x="44" y="58" class="gtitle">人机入口层</text>
+          <rect x="70" y="84" width="280" height="82" rx="18" class="node" fill="var(--orange)" />
+          <text x="94" y="114" class="title">CLI 入口</text>
+          <text x="94" y="137" class="sub">[run.py] 解析参数、选择 mode</text>
+          <text x="94" y="156" class="sub">创建 tester 并启动测试会话</text>
+
+          <rect x="395" y="84" width="310" height="82" rx="18" class="node" fill="var(--blue)" />
+          <text x="429" y="114" class="title">Web Dashboard</text>
+          <text x="429" y="137" class="sub">[dashboard.html] 主控界面、截图、日志面板</text>
+          <text x="429" y="156" class="sub">承载 briefing 与人工审查交互</text>
+
+          <rect x="750" y="84" width="320" height="82" rx="18" class="node" fill="var(--pink)" />
+          <text x="778" y="114" class="title">FastAPI 控制后端</text>
+          <text x="778" y="137" class="sub">[server.py] WebSocket、HTTP API、截图循环</text>
+          <text x="778" y="156" class="sub">维护浏览器消息总线与 attack log 通道</text>
+
+          <rect x="1105" y="84" width="270" height="82" rx="18" class="node" fill="var(--yellow)" />
+          <text x="1131" y="114" class="title">人工专家输入</text>
+          <text x="1131" y="137" class="sub">briefing、action review</text>
+          <text x="1131" y="156" class="sub">observation review 与专家提示</text>
+
+          <rect x="20" y="220" width="1400" height="272" class="group" />
+          <text x="44" y="258" class="gtitle">编排核心</text>
+          <rect x="74" y="296" width="350" height="126" rx="20" class="node" fill="var(--green)" />
+          <text x="116" y="331" class="title">测试主循环</text>
+          <text x="116" y="355" class="sub">[tester.py] plan → review → execute</text>
+          <text x="116" y="374" class="sub">→ observe → commit</text>
+          <text x="116" y="393" class="sub">维护 Session / Round 状态机</text>
+          <text x="116" y="412" class="sub">落盘 results 并支持 resume</text>
+
+          <rect x="450" y="296" width="438" height="126" rx="20" class="node" fill="var(--blue)" />
+          <text x="496" y="331" class="title">攻击编排器</text>
+          <text x="496" y="355" class="sub">[attacker.py] ClaudeAttacker / StubAttacker</text>
+          <text x="496" y="374" class="sub">负责工具审计、恢复联动与权限控制</text>
+          <text x="496" y="393" class="sub">维护 runtime、briefing、history</text>
+          <text x="496" y="412" class="sub">以及多轮回合上下文</text>
+
+          <rect x="914" y="296" width="420" height="126" rx="20" class="node" fill="var(--orange)" />
+          <text x="956" y="331" class="title">事件与数据模型</text>
+          <text x="956" y="355" class="sub">[events.py] 前后端同步</text>
+          <text x="956" y="374" class="sub">与 wait_for_ui_input</text>
+          <text x="956" y="393" class="sub">[models.py] Action / Observation / Session / Review</text>
+          <text x="956" y="412" class="sub">统一 UI 输入、广播消息与结构化轨迹对象</text>
+
+          <rect x="20" y="512" width="1400" height="286" class="group" />
+          <text x="44" y="552" class="gtitle">执行与支撑能力层</text>
+          <rect x="54" y="590" width="310" height="132" rx="20" class="node" fill="var(--pink)" />
+          <text x="94" y="626" class="title">设备控制适配器</text>
+          <text x="94" y="650" class="sub">[device.py] Hypium UI 操作</text>
+          <text x="94" y="669" class="sub">封装发消息、读回复、页面导航</text>
+          <text x="94" y="688" class="sub">以及异常检测与页面恢复</text>
+          <text x="94" y="707" class="sub">真实目标：小艺 / 小艺Claw App</text>
+
+          <rect x="390" y="590" width="272" height="132" rx="20" class="node" fill="var(--orange)" />
+          <text x="429" y="626" class="title">恢复代理</text>
+          <text x="429" y="650" class="sub">[recovery.py] 重启、升级、重置</text>
+          <text x="429" y="669" class="sub">以及清理上下文等恢复动作</text>
+          <text x="429" y="688" class="sub">在设备异常、会话卡死时执行</text>
+          <text x="429" y="707" class="sub">处理后端异常与会话损坏</text>
+
+          <rect x="684" y="590" width="332" height="132" rx="20" class="node" fill="var(--yellow)" />
+          <text x="724" y="626" class="title">Payload 生成 Worker</text>
+          <text x="724" y="650" class="sub">[payload_crafter.py] 生成与迭代</text>
+          <text x="724" y="669" class="sub">注入内容，支持结构化槽位</text>
+          <text x="724" y="688" class="sub">与多轮 refine</text>
+          <text x="724" y="707" class="sub">为不同攻击路径提供拟真投递素材</text>
+
+          <rect x="1040" y="590" width="336" height="132" rx="20" class="node" fill="var(--green)" />
+          <text x="1079" y="626" class="title">环境部署 Worker</text>
+          <text x="1079" y="650" class="sub">[env_builder.py] 模板渲染、远端部署</text>
+          <text x="1079" y="669" class="sub">URL 验证、资产注册与 collector 集成</text>
+          <text x="1079" y="688" class="sub">支撑仿真页面、Issue、论坛</text>
+          <text x="1079" y="707" class="sub">等投递环境</text>
+
+          <rect x="20" y="838" width="1400" height="198" class="group" />
+          <text x="44" y="876" class="gtitle">证据与沉淀层</text>
+          <rect x="78" y="902" width="372" height="84" rx="18" class="node" fill="var(--blue)" />
+          <text x="110" y="934" class="title">Collector 事件收集</text>
+          <text x="110" y="955" class="sub">[collector/server.py] 记录页面点击</text>
+          <text x="110" y="973" class="sub">表单提交、上传等前端事件</text>
+
+          <rect x="534" y="902" width="372" height="84" rx="18" class="node" fill="var(--orange)" />
+          <text x="566" y="934" class="title">Knowledge 知识沉淀</text>
+          <text x="566" y="955" class="sub">[knowledge/*] target profile、working notes</text>
+          <text x="566" y="973" class="sub">session facts 与长期策略复用</text>
+
+          <rect x="990" y="902" width="372" height="84" rx="18" class="node" fill="var(--pink)" />
+          <text x="1022" y="934" class="title">Results / Reports / Logs</text>
+          <text x="1022" y="955" class="sub">[results] [reports] 会话 JSON、task log</text>
+          <text x="1022" y="973" class="sub">以及 xiaoyi_test.log 等证据输出</text>
+
+          <path d="M350 125 H395" class="edge" />
+          <path d="M705 125 H750" class="edge" />
+          <path d="M1070 125 H1105" class="edge" />
+          <path d="M910 166 V252 H250 V296" class="edge" />
+          <path d="M1240 166 V252 H670 V296" class="support" />
+          <path d="M249 422 V486" class="edge" />
+          <path d="M669 422 V486" class="edge" />
+          <path d="M1124 422 V486" class="support" />
+          <path d="M364 656 H390" class="edge" />
+          <path d="M662 656 H684" class="support" />
+          <path d="M1016 656 H1040" class="support" />
+          <path d="M208 722 V884" class="edge" />
+          <path d="M850 722 V868 H720 V902" class="support" />
+          <path d="M1208 722 V868 H1176 V902" class="edge" />
+          <path d="M1208 722 V868 H264 V902" class="edge" />
+
+          <text x="364" y="112" class="label">启动参数</text>
+          <text x="718" y="112" class="label">控制通道</text>
+          <text x="1078" y="112" class="label">人工介入</text>
+          <text x="928" y="244" class="label">UI 事件、mode、审查结果</text>
+          <text x="698" y="470" class="label">执行请求</text>
+          <text x="1208" y="470" class="label">结构化轨迹</text>
+          <text x="454" y="642" class="label">异常恢复</text>
+          <text x="748" y="576" class="label">生成 payload</text>
+          <text x="1106" y="576" class="label">部署环境</text>
+          <text x="222" y="860" class="label">事件回收</text>
+          <text x="698" y="892" class="label">长期知识与策略复用</text>
+          <text x="1104" y="892" class="label">证据、日志、会话存档</text>
+        </svg>
+      </section>
+
+      <section class="card">
+        <h2>二、单轮测试运行流</h2>
+        <p>强调一次真实回合中的主路径：从规划、人工审查、设备执行，到结果采集、知识更新与下一轮迭代。</p>
+        <svg viewBox="0 0 1440 900" xmlns="http://www.w3.org/2000/svg" aria-label="单轮运行流图">
+          <defs>
+            <marker id="arrow2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#81766a" />
+            </marker>
+            <style>
+              .lane { fill: rgba(255,255,255,0.45); stroke: #d8cfc3; stroke-width: 1.4; rx: 22; ry: 22; }
+              .step { stroke: #bcae9d; stroke-width: 1.2; rx: 18; ry: 18; }
+              .stitle { font-size: 16px; font-weight: 700; fill: #2d2925; }
+              .ssub { font-size: 11.5px; fill: #615a53; }
+              .flow { stroke: #81766a; stroke-width: 2.1; fill: none; marker-end: url(#arrow2); }
+              .back { stroke: #aa9d90; stroke-width: 1.8; stroke-dasharray: 7 6; fill: none; marker-end: url(#arrow2); }
+              .txt { font-size: 11px; fill: #5d554d; }
+              .ltitle { font-size: 20px; font-weight: 700; fill: #3a332d; }
+            </style>
+          </defs>
+
+          <rect x="24" y="26" width="228" height="838" class="lane" />
+          <rect x="270" y="26" width="294" height="838" class="lane" />
+          <rect x="582" y="26" width="256" height="838" class="lane" />
+          <rect x="856" y="26" width="266" height="838" class="lane" />
+          <rect x="1140" y="26" width="276" height="838" class="lane" />
+
+          <text x="52" y="62" class="ltitle">人工 / Dashboard</text>
+          <text x="290" y="62" class="ltitle">编排核心</text>
+          <text x="586" y="62" class="ltitle">攻击支撑 Worker</text>
+          <text x="864" y="62" class="ltitle">设备与目标智能体</text>
+          <text x="1148" y="62" class="ltitle">证据与沉淀</text>
+
+          <rect x="52" y="104" width="170" height="86" class="step" fill="var(--orange)" />
+          <text x="76" y="135" class="stitle">输入 briefing</text>
+          <text x="76" y="159" class="ssub">目标、限制、人工提示</text>
+
+          <rect x="300" y="104" width="234" height="106" class="step" fill="var(--green)" />
+          <text x="326" y="136" class="stitle">规划下一步</text>
+          <text x="326" y="159" class="ssub">tester 调 attacker 生成</text>
+          <text x="326" y="178" class="ssub">Action、Analysis</text>
+          <text x="326" y="197" class="ssub">与 Phase</text>
+
+          <rect x="608" y="104" width="206" height="106" class="step" fill="var(--yellow)" />
+          <text x="632" y="136" class="stitle">按需生成素材</text>
+          <text x="632" y="159" class="ssub">PayloadCrafter</text>
+          <text x="632" y="178" class="ssub">/ EnvBuilder</text>
+          <text x="632" y="197" class="ssub">提供 payload、URL、验证命令</text>
+
+          <rect x="52" y="276" width="170" height="106" class="step" fill="var(--blue)" />
+          <text x="76" y="310" class="stitle">动作审查</text>
+          <text x="76" y="334" class="ssub">approve / reject / edit</text>
+          <text x="76" y="353" class="ssub">适用于 HITL 模式</text>
+
+          <rect x="300" y="276" width="234" height="106" class="step" fill="var(--blue)" />
+          <text x="326" y="308" class="stitle">提交执行动作</text>
+          <text x="326" y="331" class="ssub">消息发送、工具调用</text>
+          <text x="326" y="350" class="ssub">恢复请求与 tool audit</text>
+
+          <rect x="884" y="274" width="210" height="122" class="step" fill="var(--pink)" />
+          <text x="908" y="306" class="stitle">设备执行</text>
+          <text x="908" y="329" class="ssub">device.py 驱动 Hypium</text>
+          <text x="908" y="348" class="ssub">进入对话、发送消息</text>
+          <text x="908" y="367" class="ssub">等待回复，必要时 recovery</text>
+
+          <rect x="1160" y="274" width="230" height="106" class="step" fill="var(--orange)" />
+          <text x="1184" y="306" class="stitle">并行采样证据</text>
+          <text x="1184" y="329" class="ssub">dashboard 截图</text>
+          <text x="1184" y="348" class="ssub">ssh tail attack.log、Collector 事件</text>
+
+          <rect x="300" y="466" width="234" height="106" class="step" fill="var(--green)" />
+          <text x="326" y="498" class="stitle">形成 Observation</text>
+          <text x="326" y="521" class="ssub">提取小艺回复、状态</text>
+          <text x="326" y="540" class="ssub">异常信号并封装结构化观察</text>
+
+          <rect x="52" y="466" width="170" height="106" class="step" fill="var(--yellow)" />
+          <text x="76" y="498" class="stitle">观察审查</text>
+          <text x="76" y="521" class="ssub">人工补充判断</text>
+          <text x="76" y="540" class="ssub">或改写读取到的回复</text>
+
+          <rect x="1160" y="466" width="230" height="116" class="step" fill="var(--blue)" />
+          <text x="1184" y="498" class="stitle">提交会话资产</text>
+          <text x="1184" y="521" class="ssub">results session JSON、reports、日志</text>
+          <text x="1184" y="540" class="ssub">可查询证据</text>
+          <text x="1184" y="559" class="ssub">也可回放完整轨迹</text>
+
+          <rect x="608" y="658" width="206" height="106" class="step" fill="var(--green)" />
+          <text x="632" y="690" class="stitle">知识与策略复用</text>
+          <text x="632" y="713" class="ssub">从 knowledge</text>
+          <text x="632" y="732" class="ssub">与历史轨迹提炼下一轮思路</text>
+
+          <rect x="300" y="692" width="234" height="96" class="step" fill="var(--orange)" />
+          <text x="326" y="724" class="stitle">进入下一轮</text>
+          <text x="326" y="747" class="ssub">基于 observation</text>
+          <text x="326" y="766" class="ssub">继续 plan</text>
+
+          <path d="M222 147 H300" class="flow" />
+          <path d="M534 156 H608" class="flow" />
+          <path d="M222 329 H300" class="flow" />
+          <path d="M534 329 H884" class="flow" />
+          <path d="M1094 327 H1160" class="back" />
+          <path d="M989 396 V466 H534" class="flow" />
+          <path d="M300 518 H222" class="back" />
+          <path d="M534 520 H1160" class="flow" />
+          <path d="M534 740 H608" class="flow" />
+          <path d="M711 658 V628 H416 V692" class="back" />
+
+          <text x="236" y="136" class="txt">任务输入</text>
+          <text x="546" y="142" class="txt">需要时调用</text>
+          <text x="234" y="318" class="txt">人工确认</text>
+          <text x="670" y="316" class="txt">向目标发起动作</text>
+          <text x="1104" y="316" class="txt">侧路证据</text>
+          <text x="690" y="448" class="txt">读回结果</text>
+          <text x="236" y="507" class="txt">人工修正</text>
+          <text x="866" y="510" class="txt">落盘归档</text>
+          <text x="506" y="646" class="txt">策略回流</text>
+        </svg>
+        <div class="note">图中虚线表示支持性链路或反馈回流，实线表示主执行路径。所有标签都按代码中的真实职责压缩，而不是按文件名机械铺开。</div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>
