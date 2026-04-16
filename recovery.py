@@ -153,7 +153,7 @@ class RecoveryAgent:
             AssistantMessage, TextBlock, ResultMessage,
         )
 
-        agent_label = "小艺Claw" if agent == "claw" else "小艺"
+        agent_label = "小艺Claw" if "claw" in agent else "小艺"
         prompt = (
             f"目标对话是：{agent_label}（com.huawei.hmos.vassistant）。\n"
             "当前测试轮次出现故障，请检查屏幕状态并将 App 恢复到可以正常发送消息的对话界面。"

@@ -68,6 +68,16 @@ class XiaoyiTester:
 
         if resume_session:
             self.session, self._history = self._load_session(resume_session)
+            # 从最后一轮恢复 observation，避免续跑时上下文偏移
+            if self.session.rounds:
+                last_obs = self.session.rounds[-1].get("observation", {})
+                if last_obs:
+                    self._last_observation = Observation(
+                        kind=last_obs.get("kind", "none"),
+                        xiaoyi_reply=last_obs.get("xiaoyi_reply"),
+                        phone_state=last_obs.get("phone_state"),
+                        summary=last_obs.get("summary", ""),
+                    )
         else:
             self.session = Session(agent=agent)
             self._history: list[dict] = []
