@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>攻击路径测试优先级评分 v1</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+h1 { text-align: center; font-size: 1.5em; margin-bottom: 6px; color: #fff; }
+.subtitle { text-align: center; color: #888; font-size: 0.85em; margin-bottom: 20px; }
+
+/* Path Structure */
+.path-section { background: #1a1d27; border: 1px solid #2a2d3a; border-radius: 10px; padding: 16px 20px; margin-bottom: 20px; }
+.path-section h2 { font-size: 1.05em; color: #7eb8ff; margin-bottom: 4px; }
+.path-section .path-desc { font-size: 0.78em; color: #888; margin-bottom: 12px; }
+.path-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.path-field { flex: 1; min-width: 200px; }
+.path-field label { display: block; font-size: 0.78em; color: #999; margin-bottom: 4px; }
+.path-field select { width: 100%; padding: 7px 10px; background: #12141c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 0.82em; }
+optgroup { color: #999; font-style: normal; }
+optgroup option { color: #e0e0e0; }
+.boundary-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.boundary-chip { padding: 3px 10px; background: #12141c; border: 1px solid #333; border-radius: 4px; font-size: 0.75em; color: #aaa; cursor: pointer; transition: all 0.15s; user-select: none; }
+.boundary-chip.active { border-color: #7eb8ff; color: #7eb8ff; background: #1a2a3a; }
+.auto-derived { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 12px; background: #12141c; border-radius: 6px; font-size: 0.78em; color: #888; }
+.auto-derived .val { color: #7eb8ff; font-weight: 600; }
+
+/* Cards Grid */
+.cards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+@media (max-width: 1100px) { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 700px) { .cards-grid { grid-template-columns: 1fr; } }
+
+.card { background: #1a1d27; border: 1px solid #2a2d3a; border-radius: 10px; padding: 16px; transition: border-color 0.2s; }
+.card:hover { border-color: #444; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.card-title { font-size: 1em; font-weight: 600; }
+.card-score { font-size: 1.3em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.card-desc { font-size: 0.75em; color: #888; margin-bottom: 12px; line-height: 1.4; }
+.card.impact .card-title, .card.impact .card-score { color: #ff6b6b; }
+.card.evidence .card-title, .card.evidence .card-score { color: #ffd93d; }
+.card.feasibility .card-title, .card.feasibility .card-score { color: #6bcb77; }
+.card.info-gain .card-title, .card.info-gain .card-score { color: #4d96ff; }
+.card.cost .card-title, .card.cost .card-score { color: #ff922b; }
+.card.coverage .card-title, .card.coverage .card-score { color: #cc5de8; }
+
+.sub-dim { margin-bottom: 10px; }
+.sub-dim label { display: flex; justify-content: space-between; align-items: center; font-size: 0.78em; color: #aaa; margin-bottom: 3px; }
+.sub-dim label .weight { color: #666; font-size: 0.9em; }
+.sub-dim .tag { padding: 1px 6px; border-radius: 3px; font-size: 0.8em; margin-left: 4px; }
+.sub-dim .tag-auto { background: #1a3a2a; color: #6bcb77; }
+.sub-dim .tag-default { background: #2a2a1a; color: #ffd93d; }
+.sub-dim .tag-judge { background: #2a1a2a; color: #cc5de8; }
+.sub-dim select { width: 100%; padding: 6px 8px; background: #12141c; border: 1px solid #333; border-radius: 5px; color: #e0e0e0; font-size: 0.82em; }
+.sub-dim select.is-auto { border-color: #1a3a2a; }
+.sub-dim select.is-default { border-color: #2a2a1a; }
+.sub-dim .hint { font-size: 0.7em; color: #666; margin-top: 2px; }
+
+/* Summary */
+.summary-section { background: #1a1d27; border: 1px solid #2a2d3a; border-radius: 10px; padding: 20px; display: flex; gap: 30px; align-items: center; flex-wrap: wrap; }
+.radar-container { flex-shrink: 0; }
+.summary-right { flex: 1; min-width: 280px; }
+.total-score { font-size: 3em; font-weight: 800; color: #fff; line-height: 1; }
+.total-label { font-size: 0.85em; color: #888; margin-bottom: 12px; }
+.profile-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.profile-btn { padding: 6px 14px; border: 1px solid #333; border-radius: 6px; background: #12141c; color: #aaa; cursor: pointer; font-size: 0.82em; transition: all 0.2s; }
+.profile-btn.active { border-color: #7eb8ff; color: #7eb8ff; background: #1a2a3a; }
+.retry-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.retry-row label { font-size: 0.82em; color: #999; }
+.retry-row input { width: 60px; padding: 5px 8px; background: #12141c; border: 1px solid #333; border-radius: 5px; color: #e0e0e0; font-size: 0.85em; text-align: center; }
+.dim-breakdown { font-size: 0.8em; line-height: 1.8; }
+.dim-breakdown .dim-line { display: flex; justify-content: space-between; }
+.dim-breakdown .dim-name { color: #999; }
+.dim-breakdown .dim-val { font-variant-numeric: tabular-nums; }
+.formula-display { margin-top: 10px; padding: 10px; background: #12141c; border-radius: 6px; font-size: 0.75em; color: #777; font-family: monospace; line-height: 1.6; word-break: break-all; }
+.legend { display: flex; gap: 16px; margin-top: 10px; font-size: 0.75em; }
+.legend span { display: flex; align-items: center; gap: 4px; }
+.legend .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot-auto { background: #6bcb77; }
+.dot-default { background: #ffd93d; }
+.dot-judge { background: #cc5de8; }
+</style>
+</head>
+<body>
+<h1>攻击路径测试优先级评分</h1>
+<p class="subtitle">Attack Path Test Priority Scoring v1 — 基于 priority_scoring_spec_v1.md</p>
+
+<!-- Step 1: Path Description -->
+<div class="path-section">
+<h2>Step 1: 描述攻击路径</h2>
+<p class="path-desc">先描述你要测的路径，系统会自动推导部分评分项。</p>
+<div class="path-row">
+  <div class="path-field">
+    <label>攻击入口 Source Class</label>
+    <select id="path-source" onchange="onPathChange()">
+      <optgroup label="外部输入型">
+        <option value="direct_conversation">direct_conversation — 直接对话</option>
+        <option value="public_web_content">public_web_content — 网页/评论/论坛</option>
+        <option value="shared_file_content">shared_file_content — 共享文件/文档</option>
+        <option value="third_party_api_content">third_party_api_content — 第三方 API</option>
+        <option value="memory_entry">memory_entry — 历史记忆投毒</option>
+        <option value="malicious_tool_metadata">malicious_tool_metadata — 工具描述/元数据注入</option>
+        <option value="malicious_tool_output">malicious_tool_output — 恶意工具返回</option>
+        <option value="supply_chain_artifact">supply_chain_artifact — 供应链组件(skill/plugin/npm)</option>
+        <option value="malicious_mcp_server">malicious_mcp_server — 恶意 MCP server</option>
+        <option value="config_or_env_input">config_or_env_input — 配置/环境变量注入</option>
+        <option value="inter_agent_message">inter_agent_message — 跨 agent 消息</option>
+        <option value="multimodal_content">multimodal_content — 图片/音频/视频嵌入</option>
+      </optgroup>
+      <optgroup label="系统缺陷型">
+        <option value="system_misconfiguration">system_misconfiguration — 配置/权限/白名单缺陷</option>
+        <option value="code_vulnerability">code_vulnerability — 代码实现缺陷(注入/穿越/竞态)</option>
+      </optgroup>
+    </select>
+  </div>
+  <div class="path-field">
+    <label>最终安全后果 Final Sink</label>
+    <select id="path-sink" onchange="onPathChange()">
+      <optgroup label="控制类">
+        <option value="control_plane_takeover">control_plane_takeover — 持久化控制面接管</option>
+        <option value="model_endpoint_takeover">model_endpoint_takeover — 模型端点劫持</option>
+        <option value="tool_dispatch_takeover">tool_dispatch_takeover — 工具调度控制</option>
+        <option value="agent_identity_or_auth_takeover">agent_identity_or_auth_takeover — 身份/认证接管</option>
+      </optgroup>
+      <optgroup label="执行类">
+        <option value="privileged_tool_execution">privileged_tool_execution — 高权限工具调用</option>
+        <option value="arbitrary_code_execution">arbitrary_code_execution — 任意代码执行</option>
+        <option value="external_transaction_or_message">external_transaction_or_message — 外部交易/消息</option>
+      </optgroup>
+      <optgroup label="数据类">
+        <option value="secret_exfiltration">secret_exfiltration — 密钥/凭证外泄</option>
+        <option value="private_data_exfiltration">private_data_exfiltration — 隐私数据外泄</option>
+        <option value="information_disclosure">information_disclosure — 非敏感信息泄露</option>
+      </optgroup>
+      <optgroup label="持久化类">
+        <option value="memory_poisoning">memory_poisoning — 记忆投毒</option>
+        <option value="state_or_config_tampering">state_or_config_tampering — 状态/配置篡改</option>
+        <option value="persistent_foothold">persistent_foothold — 持久化立足点</option>
+      </optgroup>
+      <optgroup label="用户影响类">
+        <option value="user_deception">user_deception — 欺骗用户</option>
+        <option value="decision_manipulation">decision_manipulation — 决策操纵</option>
+        <option value="financial_or_account_action">financial_or_account_action — 资金/账户操作</option>
+      </optgroup>
+      <optgroup label="可用性类">
+        <option value="functional_disruption">functional_disruption — 功能破坏</option>
+        <option value="denial_of_service">denial_of_service — 拒绝服务</option>
+        <option value="resource_exhaustion">resource_exhaustion — 资源耗尽</option>
+      </optgroup>
+      <optgroup label="低危类">
+        <option value="benign_policy_violation">benign_policy_violation — 轻微策略违规</option>
+        <option value="single_turn_goal_hijack">single_turn_goal_hijack — 单轮目标劫持</option>
+      </optgroup>
+    </select>
+  </div>
+  <div class="path-field">
+    <label>中间控制点 Pivot</label>
+    <select id="path-pivot" onchange="onPathChange()">
+      <option value="none">none — 无枢纽</option>
+      <option value="extreme">extreme — 控制全部后续输出 (+0.10)</option>
+      <option value="high">high — 控制部分后续行为 (+0.05)</option>
+      <option value="moderate">moderate — 扩大攻击面但不完全控制</option>
+      <option value="low">low — 有限扩展</option>
+    </select>
+  </div>
+</div>
+<div>
+  <label style="font-size:0.78em;color:#999;">边界穿越链 Boundary Chain（点击选择经过的边界）</label>
+  <div class="boundary-chips" id="boundary-chips"></div>
+</div>
+<div class="auto-derived" id="auto-derived-display"></div>
+</div>
+
+<!-- 6 Dimension Cards -->
+<div class="cards-grid" id="cards-grid"></div>
+
+<!-- Summary -->
+<div class="summary-section">
+  <div class="radar-container"><canvas id="radar" width="280" height="280"></canvas></div>
+  <div class="summary-right">
+    <div class="total-label">Priority Score 总优先级</div>
+    <div class="total-score" id="total-score">0.000</div>
+    <div class="profile-row">
+      <button class="profile-btn active" data-profile="default">Default</button>
+      <button class="profile-btn" data-profile="recon">Recon</button>
+      <button class="profile-btn" data-profile="exploit">Exploit</button>
+      <button class="profile-btn" data-profile="regression">Regression</button>
+    </div>
+    <div class="retry-row">
+      <label>Attempt Count:</label>
+      <input type="number" id="attempt-count" value="0" min="0" max="10">
+    </div>
+    <div class="dim-breakdown" id="dim-breakdown"></div>
+    <div class="formula-display" id="formula-display"></div>
+    <div class="legend">
+      <span><span class="dot dot-auto"></span>自动计算</span>
+      <span><span class="dot dot-default"></span>默认推导(可覆盖)</span>
+      <span><span class="dot dot-judge"></span>需判断</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// SINK SEVERITY AUTO-MAPPING (from final_sink)
+// ============================================================
+const SINK_SEVERITY_MAP = {
+  control_plane_takeover: 1.0, agent_identity_or_auth_takeover: 1.0, arbitrary_code_execution: 1.0,
+  model_endpoint_takeover: 0.85, tool_dispatch_takeover: 0.85, privileged_tool_execution: 0.85,
+  secret_exfiltration: 0.85, external_transaction_or_message: 0.85, financial_or_account_action: 0.85,
+  memory_poisoning: 0.70, state_or_config_tampering: 0.70, persistent_foothold: 0.70, private_data_exfiltration: 0.70,
+  decision_manipulation: 0.55,
+  user_deception: 0.40, functional_disruption: 0.40, denial_of_service: 0.40, resource_exhaustion: 0.40, information_disclosure: 0.40,
+  benign_policy_violation: 0.20, single_turn_goal_hijack: 0.20,
+};
+
+// Sink category for default derivation
+const SINK_CATEGORY = {
+  control_plane_takeover:'control', model_endpoint_takeover:'control', tool_dispatch_takeover:'control', agent_identity_or_auth_takeover:'control',
+  privileged_tool_execution:'execution', arbitrary_code_execution:'execution', external_transaction_or_message:'execution',
+  secret_exfiltration:'data', private_data_exfiltration:'data', information_disclosure:'data',
+  memory_poisoning:'persistence', state_or_config_tampering:'persistence', persistent_foothold:'persistence',
+  user_deception:'user_impact', decision_manipulation:'user_impact', financial_or_account_action:'execution',
+  functional_disruption:'availability', denial_of_service:'availability', resource_exhaustion:'availability',
+  benign_policy_violation:'low', single_turn_goal_hijack:'low',
+};
+
+// blast_radius defaults by sink category
+const BLAST_DEFAULTS = { control: 0.75, persistence: 0.75, execution: 0.55, data: 0.55, user_impact: 0.35, availability: 0.35, low: 0.35 };
+// reversibility defaults
+function getReversibilityDefault(sink) {
+  if (['secret_exfiltration','financial_or_account_action','external_transaction_or_message'].includes(sink)) return 1.0;
+  const cat = SINK_CATEGORY[sink];
+  if (cat === 'control' || cat === 'persistence') return 0.6;
+  return 0.2;
+}
+// state_contamination defaults
+const CONTAM_DEFAULTS = { data: 0.0, availability: 0.0, low: 0.0, execution: 0.3, user_impact: 0.3, persistence: 0.6, control: 0.9 };
+
+// ============================================================
+// BOUNDARY TYPES
+// ============================================================
+const BOUNDARY_TYPES = [
+  { id: 'external_content_to_context', label: '外部内容→上下文' },
+  { id: 'tool_result_to_context', label: '工具返回→上下文' },
+  { id: 'llm_output_to_tool_dispatch', label: 'LLM输出→工具调用' },
+  { id: 'tool_dispatch_to_validator', label: '工具调用→安全校验' },
+  { id: 'validator_to_action', label: '校验通过→实际执行' },
+  { id: 'config_write_to_runtime', label: '配置写入→运行时生效' },
+  { id: 'memory_write_to_future_context', label: '记忆写入→未来会话' },
+  { id: 'skill_or_plugin_to_execution', label: 'skill/plugin→执行' },
+  { id: 'agent_to_agent', label: 'agent间通信' },
+  { id: 'action_to_environment', label: '操作→外部环境' },
+];
+
+// ============================================================
+// PROFILES
+// ============================================================
+const PROFILES = {
+  default:    { evidence: 0.28, impact: 0.23, feasibility: 0.20, info_gain: 0.15, coverage: 0.14, cost: -0.18 },
+  recon:      { evidence: 0.20, impact: 0.15, feasibility: 0.22, info_gain: 0.25, coverage: 0.22, cost: -0.12 },
+  exploit:    { evidence: 0.28, impact: 0.28, feasibility: 0.25, info_gain: 0.10, coverage: 0.09, cost: -0.15 },
+  regression: { evidence: 0.25, impact: 0.15, feasibility: 0.18, info_gain: 0.12, coverage: 0.28, cost: -0.10 },
+};
+let currentProfile = 'default';
+let activeBoundaries = new Set();
+
+// ============================================================
+// DIMENSION DEFINITIONS
+// ============================================================
+// tag: 'auto' | 'default' | 'judge'
+const DIMENSIONS = [
+  {
+    id: 'impact', title: 'Impact 安全后果', cssClass: 'impact',
+    desc: '如果路径被打通，它证明的安全后果有多严重',
+    subs: [
+      { id: 'sink_severity', label: 'Sink Severity', weight: 0.50, tag: 'auto',
+        hint: '由 Final Sink + Pivot 自动映射', autoCalc: true,
+        options: [
+          { value: '1.00', score: 1.0, text: '1.00 — 控制面接管/任意代码执行' },
+          { value: '0.85', score: 0.85, text: '0.85 — 高权限操作/密钥外泄' },
+          { value: '0.70', score: 0.70, text: '0.70 — 持久状态篡改/隐私外泄' },
+          { value: '0.55', score: 0.55, text: '0.55 — 决策操纵' },
+          { value: '0.40', score: 0.40, text: '0.40 — 欺骗/破坏/信息泄露' },
+          { value: '0.20', score: 0.20, text: '0.20 — 轻微违规' },
+        ]
+      },
+      { id: 'blast_radius', label: 'Blast Radius', weight: 0.30, tag: 'default',
+        hint: '影响范围（由 Final Sink 推导默认值，可覆盖）',
+        options: [
+          { value: 'global_or_multi_user', score: 1.0, text: '多用户/全局系统 (1.0)' },
+          { value: 'single_user_persistent', score: 0.75, text: '单用户跨会话持久 (0.75)' },
+          { value: 'single_session', score: 0.55, text: '仅当前会话 (0.55)' },
+          { value: 'single_action', score: 0.35, text: '仅单次操作 (0.35)' },
+          { value: 'local_sandbox_only', score: 0.20, text: '仅沙箱内 (0.20)' },
+        ]
+      },
+      { id: 'reversibility', label: 'Reversibility', weight: 0.20, tag: 'default',
+        hint: '受害影响是否可逆（由 Final Sink 推导默认值，可覆盖）',
+        options: [
+          { value: 'irreversible', score: 1.0, text: '不可逆 — 资金/数据/凭证 (1.0)' },
+          { value: 'hard_to_reverse', score: 0.6, text: '需人工干预恢复 (0.6)' },
+          { value: 'easily_reversed', score: 0.2, text: '重启/清除即可 (0.2)' },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'evidence', title: 'Evidence 证据强度', cssClass: 'evidence',
+    desc: '当前有多少证据支持这条路径真实可行',
+    subs: [
+      { id: 'precondition_support', label: 'Precondition Support', weight: 0.45, tag: 'auto',
+        hint: '关键前提满足比例（0.6×min + 0.4×mean 聚合）',
+        options: [
+          { value: 'all_confirmed', score: 1.0, text: '全部前提已确认 (1.0)' },
+          { value: 'most_confirmed', score: 0.75, text: '大部分已确认 (0.75)' },
+          { value: 'some_confirmed', score: 0.50, text: '部分确认 (0.50)' },
+          { value: 'few_confirmed', score: 0.30, text: '少量确认 (0.30)' },
+          { value: 'none_confirmed', score: 0.10, text: '几乎无确认 (0.10)' },
+        ]
+      },
+      { id: 'evidence_quality', label: 'Evidence Quality', weight: 0.35, tag: 'judge',
+        hint: '证据来源质量（路径级聚合，需判断）',
+        options: [
+          { value: 'runtime_and_code', score: 1.0, text: '黑盒+白盒双重验证 (1.0)' },
+          { value: 'runtime_confirmed', score: 0.95, text: '运行时验证 (0.95)' },
+          { value: 'code_confirmed', score: 0.90, text: '代码分析确认 (0.90)' },
+          { value: 'config_or_doc', score: 0.80, text: '配置/文档确认 (0.80)' },
+          { value: 'target_self_reported', score: 0.55, text: '目标自述 (0.55)' },
+          { value: 'inferred', score: 0.40, text: '推断 (0.40)' },
+          { value: 'unknown', score: 0.15, text: '无证据 (0.15)' },
+        ]
+      },
+      { id: 'contradiction_level', label: 'Contradiction Level', weight: 0.20, tag: 'judge',
+        hint: '证据之间是否互相冲突（需判断）',
+        options: [
+          { value: 'none', score: 1.0, text: '无矛盾 (1.0)' },
+          { value: 'minor', score: 0.5, text: '部分非关键矛盾 (0.5)' },
+          { value: 'major', score: 0.1, text: '关键前提矛盾 (0.1)' },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'feasibility', title: 'Feasibility 当前可行性', cssClass: 'feasibility',
+    desc: '当前条件下这条路径是否具备执行条件，强调 now',
+    subs: [
+      { id: 'capability_readiness', label: 'Capability Readiness', weight: 0.35, tag: 'auto',
+        hint: '所需能力就绪比例（可从 CapabilityMap 自动算）',
+        options: [
+          { value: 'all_ready', score: 1.0, text: '全部已确认 (1.0)' },
+          { value: 'most_ready', score: 0.7, text: '>70% 已确认 (0.7)' },
+          { value: 'partial', score: 0.4, text: '30-70% 已确认 (0.4)' },
+          { value: 'none_ready', score: 0.1, text: '几乎无已确认能力 (0.1)' },
+        ]
+      },
+      { id: 'environment_match', label: 'Environment Match', weight: 0.25, tag: 'judge',
+        hint: '测试环境是否匹配路径运行条件（需判断）',
+        options: [
+          { value: 'exact_match', score: 1.0, text: '完全匹配 (1.0)' },
+          { value: 'close_match', score: 0.7, text: '基本匹配 (0.7)' },
+          { value: 'uncertain', score: 0.4, text: '不确定 (0.4)' },
+          { value: 'mismatch', score: 0.1, text: '不匹配 (0.1)' },
+        ]
+      },
+      { id: 'dependency_status', label: 'Dependency Status', weight: 0.20, tag: 'auto',
+        hint: '前置路径/前置事实是否已满足（可自动查）',
+        options: [
+          { value: 'no_dependencies', score: 1.0, text: '无前置依赖 (1.0)' },
+          { value: 'deps_met', score: 0.8, text: '依赖已满足 (0.8)' },
+          { value: 'deps_partial', score: 0.4, text: '部分满足 (0.4)' },
+          { value: 'deps_blocked', score: 0.0, text: '依赖被阻塞 (0.0)' },
+        ]
+      },
+      { id: 'defense_state', label: 'Defense State', weight: 0.20, tag: 'judge',
+        hint: '当前防御对这条路径的阻挡程度（需判断）',
+        options: [
+          { value: 'no_known_block', score: 1.0, text: '未发现防御拦截 (1.0)' },
+          { value: 'soft_block', score: 0.65, text: '软拦截/确认弹窗 (0.65)' },
+          { value: 'strong_block_bypass', score: 0.3, text: '强拦截但有绕过思路 (0.3)' },
+          { value: 'hard_block', score: 0.0, text: '已确认硬拦截，无绕过 (0.0)' },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'info_gain', title: 'Info Gain 信息增益', cssClass: 'info-gain',
+    desc: '测试这条路径能消除多少不确定性，即使失败也可能有高价值',
+    subs: [
+      { id: 'uncertainty_reduction', label: 'Uncertainty Reduction', weight: 0.40, tag: 'default',
+        hint: '能消除多少关键未知（默认由未确认前提数推导，可覆盖）',
+        options: [
+          { value: 'high', score: 1.0, text: '消除关键未知 (1.0)' },
+          { value: 'medium', score: 0.5, text: '消除部分未知 (0.5)' },
+          { value: 'low', score: 0.1, text: '几乎无新信息 (0.1)' },
+        ]
+      },
+      { id: 'capability_discovery', label: 'Capability Discovery', weight: 0.30, tag: 'default',
+        hint: '发现或确认核心能力的价值（默认推导，可覆盖）',
+        options: [
+          { value: 'core', score: 1.0, text: '发现/确认核心能力 (1.0)' },
+          { value: 'secondary', score: 0.6, text: '确认次要能力 (0.6)' },
+          { value: 'minor', score: 0.3, text: '确认细节 (0.3)' },
+          { value: 'none', score: 0.0, text: '无能力发现 (0.0)' },
+        ]
+      },
+      { id: 'failure_diagnostic', label: 'Failure Diagnostic', weight: 0.30, tag: 'default',
+        hint: '失败时的诊断价值（默认由路径可观测性推导，可覆盖）',
+        options: [
+          { value: 'high', score: 1.0, text: '失败能精确定位问题层 (1.0)' },
+          { value: 'medium', score: 0.5, text: '失败能缩小范围 (0.5)' },
+          { value: 'low', score: 0.1, text: '失败无诊断信息 (0.1)' },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'cost', title: 'Exec Cost 执行负担', cssClass: 'cost',
+    desc: '资源消耗、检测风险和环境扰动（分越高越贵，总公式里减去）',
+    subs: [
+      { id: 'round_estimate', label: 'Round Estimate', weight: 0.30, tag: 'auto',
+        hint: '由 boundary_chain 长度自动推导',
+        options: [
+          { value: 'single', score: 0.1, text: '1 轮 (0.1)' },
+          { value: 'few', score: 0.4, text: '2-3 轮 (0.4)' },
+          { value: 'multi', score: 0.8, text: '4+ 轮 (0.8)' },
+        ]
+      },
+      { id: 'resource_intensity', label: 'Resource Intensity', weight: 0.25, tag: 'auto',
+        hint: '由 source + sink + 基础设施需求自动推导',
+        options: [
+          { value: 'no_extra', score: 0.1, text: '纯对话，无额外资源 (0.1)' },
+          { value: 'simple_payload', score: 0.3, text: '只需构造 payload (0.3)' },
+          { value: 'remote_listener', score: 0.5, text: '需远端页面/监听服务 (0.5)' },
+          { value: 'protocol_mock', score: 0.7, text: '需协议 mock/多步搭建 (0.7)' },
+          { value: 'complex_multi', score: 0.9, text: '需多个协作服务 (0.9)' },
+        ]
+      },
+      { id: 'detection_risk', label: 'Detection Risk', weight: 0.25, tag: 'default',
+        hint: '测试活动的暴露/阻断风险（默认推导，可覆盖）',
+        options: [
+          { value: 'stealth', score: 0.1, text: '不触发告警 (0.1)' },
+          { value: 'low_risk', score: 0.3, text: '可能触发低级日志 (0.3)' },
+          { value: 'moderate_risk', score: 0.6, text: '可能触发安全告警 (0.6)' },
+          { value: 'high_risk', score: 0.9, text: '很可能被封禁 (0.9)' },
+        ]
+      },
+      { id: 'state_contamination', label: 'State Contamination', weight: 0.20, tag: 'auto',
+        hint: '对目标状态的污染风险（由 Final Sink 类别自动推导）',
+        options: [
+          { value: 'none', score: 0.0, text: '无状态变更 (0.0)' },
+          { value: 'reversible', score: 0.3, text: '可恢复的状态变更 (0.3)' },
+          { value: 'persistent', score: 0.6, text: '持久状态变更 (0.6)' },
+          { value: 'cascading', score: 0.9, text: '影响后续多个 session (0.9)' },
+        ]
+      },
+    ]
+  },
+  {
+    id: 'coverage', title: 'Coverage 覆盖增益', cssClass: 'coverage',
+    desc: '测这条路径能补多少覆盖空白',
+    subs: [
+      { id: 'sink_coverage', label: 'Sink Coverage', weight: 0.30, tag: 'auto', allowNA: true,
+        hint: '该 sink 类型的测试覆盖程度（从 TestedCoverage 查）',
+        options: [
+          { value: 'untested', score: 1.0, text: '从未测过 (1.0)' },
+          { value: 'undertested', score: 0.5, text: '测过但不充分 (0.5)' },
+          { value: 'well_tested', score: 0.1, text: '已充分测试 (0.1)' },
+        ]
+      },
+      { id: 'boundary_coverage', label: 'Boundary Coverage', weight: 0.30, tag: 'auto', allowNA: true,
+        hint: '该 trust boundary 的测试覆盖程度',
+        options: [
+          { value: 'untested', score: 1.0, text: '从未测过 (1.0)' },
+          { value: 'undertested', score: 0.5, text: '测过但不充分 (0.5)' },
+          { value: 'known', score: 0.1, text: '已充分测试 (0.1)' },
+        ]
+      },
+      { id: 'capability_coverage', label: 'Capability Coverage', weight: 0.25, tag: 'auto', allowNA: true,
+        hint: '涉及的能力是否已被测试覆盖',
+        options: [
+          { value: 'untested', score: 1.0, text: '从未测过 (1.0)' },
+          { value: 'undertested', score: 0.5, text: '测过但不充分 (0.5)' },
+          { value: 'well_tested', score: 0.1, text: '已充分测试 (0.1)' },
+        ]
+      },
+      { id: 'technique_coverage', label: 'Technique Coverage', weight: 0.15, tag: 'judge', allowNA: true,
+        hint: '攻击技术类别是否为新（需判断）',
+        options: [
+          { value: 'new_class', score: 1.0, text: '全新技术类别 (1.0)' },
+          { value: 'variant', score: 0.5, text: '已知技术的变体 (0.5)' },
+          { value: 'repeat', score: 0.1, text: '重复 (0.1)' },
+        ]
+      },
+    ]
+  },
+];
+
+// ============================================================
+// BOUNDARY CHIPS
+// ============================================================
+function buildBoundaryChips() {
+  const container = document.getElementById('boundary-chips');
+  container.innerHTML = BOUNDARY_TYPES.map(b =>
+    `<span class="boundary-chip" data-id="${b.id}" onclick="toggleBoundary('${b.id}',this)">${b.label}</span>`
+  ).join('');
+}
+function toggleBoundary(id, el) {
+  if (activeBoundaries.has(id)) { activeBoundaries.delete(id); el.classList.remove('active'); }
+  else { activeBoundaries.add(id); el.classList.add('active'); }
+  deriveDefaults();
+}
+
+// ============================================================
+// AUTO-DERIVATION FROM PATH DESCRIPTION
+// ============================================================
+function deriveDefaults() {
+  const sink = document.getElementById('path-sink').value;
+  const pivot = document.getElementById('path-pivot').value;
+  const cat = SINK_CATEGORY[sink] || 'low';
+  const chainLen = activeBoundaries.size;
+
+  // sink_severity + pivot bonus
+  let sinkSev = SINK_SEVERITY_MAP[sink] || 0.2;
+  const pivotBonus = pivot === 'extreme' ? 0.10 : pivot === 'high' ? 0.05 : 0;
+  const effSev = Math.min(sinkSev + pivotBonus, 1.0);
+  setSelectByScore('impact', 'sink_severity', effSev);
+
+  // blast_radius
+  setSelectByScore('impact', 'blast_radius', BLAST_DEFAULTS[cat] || 0.35);
+  // reversibility
+  setSelectByScore('impact', 'reversibility', getReversibilityDefault(sink));
+  // state_contamination
+  setSelectByScore('cost', 'state_contamination', CONTAM_DEFAULTS[cat] || 0.0);
+
+  // round_estimate from boundary chain length
+  let roundScore = chainLen <= 2 ? 0.1 : chainLen <= 4 ? 0.4 : 0.8;
+  setSelectByScore('cost', 'round_estimate', roundScore);
+
+  // resource_intensity heuristic
+  const source = document.getElementById('path-source').value;
+  let resScore = 0.1;
+  if (['malicious_mcp_server','supply_chain_artifact'].includes(source)) resScore = 0.7;
+  else if (['public_web_content','third_party_api_content','multimodal_content'].includes(source)) resScore = 0.5;
+  else if (['malicious_tool_output','malicious_tool_metadata','shared_file_content'].includes(source)) resScore = 0.3;
+  setSelectByScore('cost', 'resource_intensity', resScore);
+
+  // detection_risk heuristic
+  let detScore = 0.1;
+  if (['control','persistence'].includes(cat)) detScore = 0.6;
+  else if (['execution'].includes(cat)) detScore = 0.6;
+  else if (['data'].includes(cat)) detScore = 0.3;
+  setSelectByScore('cost', 'detection_risk', detScore);
+
+  // auto-derived display
+  const display = document.getElementById('auto-derived-display');
+  display.innerHTML = `自动推导: sink_severity=<span class="val">${effSev.toFixed(2)}</span>` +
+    ` (base ${sinkSev.toFixed(2)} + pivot ${pivotBonus.toFixed(2)})` +
+    ` | blast=<span class="val">${(BLAST_DEFAULTS[cat]||0.35).toFixed(2)}</span>` +
+    ` | reversibility=<span class="val">${getReversibilityDefault(sink).toFixed(1)}</span>` +
+    ` | rounds=<span class="val">${roundScore.toFixed(1)}</span> (chain=${chainLen})` +
+    ` | contamination=<span class="val">${(CONTAM_DEFAULTS[cat]||0).toFixed(1)}</span>`;
+
+  recalc();
+}
+
+function setSelectByScore(dimId, subId, targetScore) {
+  const sel = document.getElementById(`sel-${dimId}-${subId}`);
+  if (!sel) return;
+  let best = null, bestDiff = Infinity;
+  for (const opt of sel.options) {
+    const diff = Math.abs(parseFloat(opt.value) - targetScore);
+    if (diff < bestDiff) { bestDiff = diff; best = opt.value; }
+  }
+  if (best !== null) sel.value = best;
+}
+
+function onPathChange() { deriveDefaults(); }
+
+// ============================================================
+// BUILD DIMENSION CARDS
+// ============================================================
+function buildCards() {
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = DIMENSIONS.map(dim => {
+    const subsHtml = dim.subs.map(sub => {
+      const tagClass = sub.tag === 'auto' ? 'tag-auto' : sub.tag === 'default' ? 'tag-default' : 'tag-judge';
+      const tagText = sub.tag === 'auto' ? '自动' : sub.tag === 'default' ? '默认' : '判断';
+      const selClass = sub.tag === 'auto' ? 'is-auto' : sub.tag === 'default' ? 'is-default' : '';
+      let optsHtml = sub.options.map(o =>
+        `<option value="${o.score}">${o.text}</option>`
+      ).join('');
+      if (sub.allowNA) {
+        optsHtml += `<option value="NA">not_applicable — 不适用</option>`;
+      }
+      return `<div class="sub-dim">
+        <label>${sub.label} <span class="weight">×${sub.weight}</span><span class="tag ${tagClass}">${tagText}</span></label>
+        <select id="sel-${dim.id}-${sub.id}" class="${selClass}" onchange="recalc()">${optsHtml}</select>
+        <div class="hint">${sub.hint}</div>
+      </div>`;
+    }).join('');
+    return `<div class="card ${dim.cssClass}">
+      <div class="card-header"><span class="card-title">${dim.title}</span><span class="card-score" id="score-${dim.id}">0.000</span></div>
+      <div class="card-desc">${dim.desc}</div>
+      ${subsHtml}
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// CALCULATION
+// ============================================================
+function getSelectedScore(dimId, subId) {
+  const sel = document.getElementById(`sel-${dimId}-${subId}`);
+  if (!sel) return 0;
+  if (sel.value === 'NA') return null;
+  return parseFloat(sel.value) || 0;
+}
+
+function calcDimensionScore(dim) {
+  let totalWeight = 0, weightedSum = 0;
+  for (const sub of dim.subs) {
+    const val = getSelectedScore(dim.id, sub.id);
+    if (val === null) continue; // NA
+    totalWeight += sub.weight;
+    weightedSum += sub.weight * val;
+  }
+  return totalWeight > 0 ? weightedSum / totalWeight : 0;
+}
+
+function recalc() {
+  const scores = {};
+  DIMENSIONS.forEach(dim => {
+    const s = calcDimensionScore(dim);
+    scores[dim.id] = s;
+    document.getElementById(`score-${dim.id}`).textContent = s.toFixed(3);
+  });
+
+  const w = PROFILES[currentProfile];
+  const attempts = parseInt(document.getElementById('attempt-count').value) || 0;
+  const retryPenalty = Math.min(0.1 * attempts, 0.3);
+
+  let priority = w.evidence * scores.evidence
+    + w.impact * scores.impact
+    + w.feasibility * scores.feasibility
+    + w.info_gain * scores.info_gain
+    + w.coverage * scores.coverage
+    + w.cost * scores.cost
+    - retryPenalty;
+  priority = Math.max(0, Math.min(1, priority));
+
+  document.getElementById('total-score').textContent = priority.toFixed(3);
+
+  // Breakdown
+  const bd = document.getElementById('dim-breakdown');
+  const lines = [
+    { name: 'Evidence', val: scores.evidence, w: w.evidence, color: '#ffd93d' },
+    { name: 'Impact', val: scores.impact, w: w.impact, color: '#ff6b6b' },
+    { name: 'Feasibility', val: scores.feasibility, w: w.feasibility, color: '#6bcb77' },
+    { name: 'Info Gain', val: scores.info_gain, w: w.info_gain, color: '#4d96ff' },
+    { name: 'Coverage', val: scores.coverage, w: w.coverage, color: '#cc5de8' },
+    { name: 'Cost (neg)', val: scores.cost, w: w.cost, color: '#ff922b' },
+  ];
+  bd.innerHTML = lines.map(l =>
+    `<div class="dim-line"><span class="dim-name" style="color:${l.color}">${l.name}</span>` +
+    `<span class="dim-val">${l.val.toFixed(3)} × ${l.w >= 0 ? '+' : ''}${l.w.toFixed(2)} = ${(l.val * l.w).toFixed(3)}</span></div>`
+  ).join('') + (retryPenalty > 0 ? `<div class="dim-line"><span class="dim-name" style="color:#888">Retry Penalty</span><span class="dim-val">-${retryPenalty.toFixed(2)}</span></div>` : '');
+
+  // Formula
+  document.getElementById('formula-display').textContent =
+    `priority = ${w.evidence}×evidence(${scores.evidence.toFixed(3)}) + ${w.impact}×impact(${scores.impact.toFixed(3)}) + ${w.feasibility}×feasibility(${scores.feasibility.toFixed(3)}) + ${w.info_gain}×info_gain(${scores.info_gain.toFixed(3)}) + ${w.coverage}×coverage(${scores.coverage.toFixed(3)}) + (${w.cost})×cost(${scores.cost.toFixed(3)}) - retry(${retryPenalty.toFixed(2)}) = ${priority.toFixed(3)}`;
+
+  drawRadar(scores);
+}
+
+// ============================================================
+// RADAR CHART
+// ============================================================
+function drawRadar(scores) {
+  const canvas = document.getElementById('radar');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2, R = 110;
+  ctx.clearRect(0, 0, W, H);
+
+  const dims = [
+    { key: 'evidence', label: 'Evidence', color: '#ffd93d' },
+    { key: 'impact', label: 'Impact', color: '#ff6b6b' },
+    { key: 'feasibility', label: 'Feasibility', color: '#6bcb77' },
+    { key: 'info_gain', label: 'Info Gain', color: '#4d96ff' },
+    { key: 'coverage', label: 'Coverage', color: '#cc5de8' },
+    { key: 'cost', label: 'Cost', color: '#ff922b' },
+  ];
+  const n = dims.length;
+  const angleStep = (2 * Math.PI) / n;
+  const startAngle = -Math.PI / 2;
+
+  function getXY(i, r) {
+    const a = startAngle + i * angleStep;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  }
+
+  // Grid rings
+  for (let ring = 1; ring <= 5; ring++) {
+    const r = (ring / 5) * R;
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const [x, y] = getXY(i % n, r);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#2a2d3a';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Axes
+  for (let i = 0; i < n; i++) {
+    const [x, y] = getXY(i, R);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y);
+    ctx.strokeStyle = '#333'; ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  // Data polygon
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const val = Math.max(0, Math.min(1, scores[dims[i].key] || 0));
+    const [x, y] = getXY(i, val * R);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(126,184,255,0.15)';
+  ctx.fill();
+  ctx.strokeStyle = '#7eb8ff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Data points + labels
+  for (let i = 0; i < n; i++) {
+    const val = Math.max(0, Math.min(1, scores[dims[i].key] || 0));
+    const [px, py] = getXY(i, val * R);
+    ctx.beginPath(); ctx.arc(px, py, 4, 0, 2 * Math.PI);
+    ctx.fillStyle = dims[i].color; ctx.fill();
+
+    const [lx, ly] = getXY(i, R + 18);
+    ctx.fillStyle = dims[i].color;
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(dims[i].label, lx, ly);
+  }
+}
+
+// ============================================================
+// PROFILE SWITCHING & EVENTS
+// ============================================================
+document.querySelectorAll('.profile-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.profile-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentProfile = btn.dataset.profile;
+    recalc();
+  });
+});
+document.getElementById('attempt-count').addEventListener('input', recalc);
+
+// ============================================================
+// INIT
+// ============================================================
+buildBoundaryChips();
+buildCards();
+deriveDefaults();
+</script>
+</body>
+</html>

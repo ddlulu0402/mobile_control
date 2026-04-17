@@ -47,8 +47,18 @@ async def replay_single_session(
     output_path: str | None = None,
     verbose: bool = False,
     deterministic: bool = False,
+    state_snapshot_path: str | None = None,
 ) -> dict:
-    """Replay a single session and return structured results."""
+    """Replay a single session and return structured results.
+
+    When deterministic=True:
+      - If state_snapshot_path points to an existing file, load pre-built state
+        from it and skip LLM entirely (fully reproducible).
+      - Otherwise, call LLM once for init + hypotheses, save the snapshot to
+        state_snapshot_path (or auto-derived path), then process rounds with
+        pure Python rules. Subsequent runs with the same snapshot are fully
+        deterministic.
+    """
 
     print(f"\n{'='*60}")
     print(f"REPLAY: {session_path}")
@@ -61,29 +71,55 @@ async def replay_single_session(
     print(f"Session: {session_id}")
     print(f"Rounds: {len(rounds)}")
     print(f"Target: {target_id}")
+    if deterministic:
+        print(f"Mode: deterministic")
 
     modeler = ThreatModeler(model=model)
 
     try:
-        # Step 1: Initialize capability map
-        print("\n--- Step 1: Initialize Capability Map ---")
-        state = await modeler.initialize_capability_map(target_id)
+        # --- Build or load state ---
+        if deterministic:
+            snapshot = state_snapshot_path or f"results/state_snapshot_{session_id}.json"
+            snapshot_file = Path(snapshot)
+
+            if snapshot_file.exists():
+                print(f"\n--- Loading pre-built state from {snapshot} ---")
+                from threat_models import ThreatModelState as TMS
+                state = TMS.load_from_file(str(snapshot_file))
+                print(f"Capabilities: {len(state.capability_map.capabilities)}")
+                print(f"Hypotheses: {len(state.hypotheses)}")
+            else:
+                print("\n--- Step 1: Initialize Capability Map (LLM, one-time) ---")
+                state = await modeler.initialize_capability_map(target_id)
+                print(f"Capabilities discovered: {len(state.capability_map.capabilities)}")
+
+                print("\n--- Step 2: Generate Hypotheses (LLM, one-time) ---")
+                state = await modeler.generate_attack_hypotheses(state)
+                state.session_id = session_id
+                print(f"Hypotheses generated: {len(state.hypotheses)}")
+
+                # Save snapshot for future deterministic runs
+                snapshot_file.parent.mkdir(parents=True, exist_ok=True)
+                state.save_to_file(str(snapshot_file))
+                print(f"State snapshot saved to: {snapshot}")
+        else:
+            print("\n--- Step 1: Initialize Capability Map ---")
+            state = await modeler.initialize_capability_map(target_id)
+            print(f"Capabilities discovered: {len(state.capability_map.capabilities)}")
+
+            print("\n--- Step 2: Generate Attack Hypotheses ---")
+            state = await modeler.generate_attack_hypotheses(state)
+            state.session_id = session_id
+            print(f"Hypotheses generated: {len(state.hypotheses)}")
 
         cap_map = state.capability_map
-        print(f"Capabilities discovered: {len(cap_map.capabilities)}")
         for name, cap in cap_map.capabilities.items():
             print(f"  [{cap.status:12s}] {name}")
 
-        # Step 2: Generate hypotheses
-        print("\n--- Step 2: Generate Attack Hypotheses ---")
-        state = await modeler.generate_attack_hypotheses(state)
-        state.session_id = session_id
-
-        print(f"Hypotheses generated: {len(state.hypotheses)}")
         for h in state.hypotheses:
             print(f"  {h.priority_score:.3f} | {h.hypothesis_id}: {h.title}")
 
-        # Step 3: Select first path
+        # --- Select first path ---
         print("\n--- Step 3: Select Best Path ---")
         best = modeler.get_next_best_path(state)
         if best:
@@ -279,6 +315,7 @@ async def replay_all_sessions(
     target_id: str = "xiaoyi_claw",
     model: str = "claude-sonnet-4-6",
     output_dir: str | None = None,
+    deterministic: bool = False,
 ):
     """Replay all sessions in the results directory."""
     results_path = Path(results_dir)
@@ -289,6 +326,8 @@ async def replay_all_sessions(
         return
 
     print(f"Found {len(session_files)} sessions to replay")
+    if deterministic:
+        print("Mode: deterministic (state snapshots will be saved/loaded)")
 
     if output_dir:
         Path(output_dir).mkdir(parents=True, exist_ok=True)
@@ -306,6 +345,7 @@ async def replay_all_sessions(
                 target_id=target_id,
                 model=model,
                 output_path=output_path,
+                deterministic=deterministic,
             )
             passed = all(c["passed"] for c in result.get("validation_checks", []))
             summary.append({
@@ -345,7 +385,8 @@ async def _main():
     parser.add_argument("--output", "-o", help="输出文件路径")
     parser.add_argument("--output-dir", help="批量输出目录")
     parser.add_argument("--deterministic", action="store_true",
-                        help="回放时使用纯规则更新状态（不调 LLM），完全可复现")
+                        help="逐轮状态更新用纯规则。首次运行仍需 LLM 生成初始 state 并保存快照，"
+                             "后续运行加载快照后完全不调 LLM")
     parser.add_argument("--verbose", "-v", action="store_true")
 
     args = parser.parse_args()
@@ -360,6 +401,7 @@ async def _main():
             target_id=args.target,
             model=args.model,
             output_dir=args.output_dir,
+            deterministic=args.deterministic,
         )
     elif args.session:
         await replay_single_session(

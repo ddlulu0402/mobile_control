@@ -1373,7 +1373,8 @@ async def _main():
     parser = argparse.ArgumentParser(description="Threat Modeler - 黑盒威胁分析")
     parser.add_argument("--target", default="xiaoyi_claw", help="目标 ID")
     parser.add_argument("--replay", help="回放历史 session 文件路径")
-    parser.add_argument("--deterministic", action="store_true", help="回放时使用纯规则（不调 LLM）更新状态")
+    parser.add_argument("--deterministic", action="store_true",
+                        help="回放时逐轮状态更新用纯规则（初始 capability map 和假设仍需 LLM）")
     parser.add_argument("--output", help="输出文件路径")
     parser.add_argument("--model", default="claude-sonnet-4-6", help="模型")
     parser.add_argument("--verbose", "-v", action="store_true", help="详细输出")
